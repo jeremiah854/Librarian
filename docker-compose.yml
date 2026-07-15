@@ -1,0 +1,15 @@
+services:
+  librarian:
+    build: .
+    container_name: librarian
+    user: "${PUID:-1000}:${PGID:-1000}"
+    env_file: [.env]
+    volumes: ["./output:/app/output"]
+    restart: "no"
+  analyst:
+    build: .
+    container_name: librarian-analyst
+    user: "${PUID:-1000}:${PGID:-1000}"
+    volumes: ["./output:/app/output"]
+    command: ["python", "analyze.py", "--input", "/app/output", "--output", "/app/output"]
+    restart: "no"

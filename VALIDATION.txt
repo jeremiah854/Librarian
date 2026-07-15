@@ -1,0 +1,20 @@
+Analyzed 2625 movies.
+Wrote 47 recommendations and 6 franchise gaps.
+/mnt/data/phase2-validation/phase2_report.html
+
+Top recommendations against supplied library:
+1. Matinee (1993) — score 92
+2. Hudson Hawk (1991) — score 91
+3. Daylight (1996) — score 91
+4. Cherry 2000 (1987) — score 90
+5. No Escape (1994) — score 90
+6. The Phantom (1996) — score 90
+7. The Edge (1997) — score 90
+8. Soldier (1998) — score 90
+9. The Poseidon Adventure (1972) — score 89
+10. The Towering Inferno (1974) — score 89
+11. Executive Decision (1996) — score 89
+12. Breakdown (1997) — score 89
+13. Duel (1971) — score 88
+14. Southern Comfort (1981) — score 88
+15. Miracle Mile (1988) — score 88

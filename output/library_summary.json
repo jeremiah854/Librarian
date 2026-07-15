@@ -1,0 +1,693 @@
+{
+  "generated_at": "2026-07-14T12:41:55.594987+00:00",
+  "librarian_version": "0.1.0",
+  "plex_server": "Home_Storage",
+  "counts": {
+    "movies": 2625,
+    "watched_movies": 22,
+    "unwatched_movies": 2603,
+    "shows": 496,
+    "episodes_exported": 0,
+    "collections": 1
+  },
+  "storage": {
+    "movie_bytes": 44310829438655,
+    "movie_gib": 41267.68,
+    "movie_tib": 40.3
+  },
+  "top_genres": [
+    [
+      "Drama",
+      1092
+    ],
+    [
+      "Action",
+      1091
+    ],
+    [
+      "Comedy",
+      1057
+    ],
+    [
+      "Adventure",
+      1025
+    ],
+    [
+      "Thriller",
+      919
+    ],
+    [
+      "Science Fiction",
+      692
+    ],
+    [
+      "Fantasy",
+      640
+    ],
+    [
+      "Crime",
+      525
+    ],
+    [
+      "Family",
+      468
+    ],
+    [
+      "Romance",
+      382
+    ],
+    [
+      "Mystery",
+      355
+    ],
+    [
+      "Animation",
+      343
+    ],
+    [
+      "Horror",
+      316
+    ],
+    [
+      "Musical",
+      190
+    ],
+    [
+      "History",
+      154
+    ],
+    [
+      "Biography",
+      124
+    ],
+    [
+      "Music",
+      115
+    ],
+    [
+      "War",
+      111
+    ],
+    [
+      "Documentary",
+      71
+    ],
+    [
+      "Sport",
+      58
+    ]
+  ],
+  "top_directors": [
+    [
+      "Steven Spielberg",
+      23
+    ],
+    [
+      "David Lynch",
+      17
+    ],
+    [
+      "Tim Burton",
+      13
+    ],
+    [
+      "Robert Altman",
+      12
+    ],
+    [
+      "Guy Ritchie",
+      11
+    ],
+    [
+      "Ridley Scott",
+      11
+    ],
+    [
+      "Ron Howard",
+      11
+    ],
+    [
+      "Roland Emmerich",
+      10
+    ],
+    [
+      "Hamilton Luske",
+      10
+    ],
+    [
+      "Wilfred Jackson",
+      10
+    ],
+    [
+      "Martin Scorsese",
+      10
+    ],
+    [
+      "Christopher Nolan",
+      10
+    ],
+    [
+      "Chris Columbus",
+      10
+    ],
+    [
+      "Kevin Smith",
+      10
+    ],
+    [
+      "Todd Phillips",
+      10
+    ],
+    [
+      "Richard Donner",
+      10
+    ],
+    [
+      "James Cameron",
+      9
+    ],
+    [
+      "Clyde Geronimi",
+      9
+    ],
+    [
+      "Wim Wenders",
+      9
+    ],
+    [
+      "Francis Ford Coppola",
+      9
+    ]
+  ],
+  "top_actors": [
+    [
+      "Frank Welker",
+      65
+    ],
+    [
+      "Samuel L. Jackson",
+      43
+    ],
+    [
+      "Stan Lee",
+      38
+    ],
+    [
+      "Morgan Freeman",
+      33
+    ],
+    [
+      "Fred Tatasciore",
+      33
+    ],
+    [
+      "Jim Cummings",
+      33
+    ],
+    [
+      "Mickie McGowan",
+      33
+    ],
+    [
+      "Bruce Willis",
+      32
+    ],
+    [
+      "Matt Damon",
+      32
+    ],
+    [
+      "Jess Harnell",
+      32
+    ],
+    [
+      "Nicolas Cage",
+      32
+    ],
+    [
+      "Bob Bergen",
+      32
+    ],
+    [
+      "Liam Neeson",
+      31
+    ],
+    [
+      "Steve Buscemi",
+      31
+    ],
+    [
+      "Michael Papajohn",
+      31
+    ],
+    [
+      "Willem Dafoe",
+      31
+    ],
+    [
+      "Jeff Bennett",
+      31
+    ],
+    [
+      "Dwayne Johnson",
+      31
+    ],
+    [
+      "Tom Cruise",
+      30
+    ],
+    [
+      "Johnny Depp",
+      29
+    ]
+  ],
+  "top_studios": [
+    [
+      "Paramount Pictures",
+      141
+    ],
+    [
+      "Universal Pictures",
+      116
+    ],
+    [
+      "Warner Bros. Pictures",
+      87
+    ],
+    [
+      "Columbia Pictures",
+      70
+    ],
+    [
+      "Walt Disney Pictures",
+      62
+    ],
+    [
+      "New Line Cinema",
+      58
+    ],
+    [
+      "20th Century Fox",
+      43
+    ],
+    [
+      "Marvel Studios",
+      41
+    ],
+    [
+      "Metro-Goldwyn-Mayer",
+      33
+    ],
+    [
+      "TOHO",
+      30
+    ],
+    [
+      "DreamWorks Animation",
+      28
+    ],
+    [
+      "Walt Disney Productions",
+      28
+    ],
+    [
+      "Pixar",
+      28
+    ],
+    [
+      "DreamWorks Pictures",
+      21
+    ],
+    [
+      "Legendary Pictures",
+      21
+    ],
+    [
+      "EON Productions",
+      20
+    ],
+    [
+      "Lionsgate",
+      19
+    ],
+    [
+      "Summit Entertainment",
+      19
+    ],
+    [
+      "Amblin Entertainment",
+      17
+    ],
+    [
+      "Touchstone Pictures",
+      17
+    ]
+  ],
+  "top_collections": [
+    [
+      "ROBIN_WILLIAMS_LIVE_ON_BROADWAY",
+      1
+    ]
+  ],
+  "movie_decades": [
+    [
+      "2010s",
+      769
+    ],
+    [
+      "2000s",
+      564
+    ],
+    [
+      "2020s",
+      381
+    ],
+    [
+      "1990s",
+      358
+    ],
+    [
+      "1980s",
+      239
+    ],
+    [
+      "1970s",
+      127
+    ],
+    [
+      "1960s",
+      67
+    ],
+    [
+      "1950s",
+      44
+    ],
+    [
+      "1940s",
+      33
+    ],
+    [
+      "1930s",
+      22
+    ],
+    [
+      "Unknown",
+      12
+    ],
+    [
+      "1920s",
+      9
+    ]
+  ],
+  "movie_resolutions": [
+    [
+      "1080",
+      2360
+    ],
+    [
+      "4k",
+      136
+    ],
+    [
+      "720",
+      85
+    ],
+    [
+      "sd",
+      24
+    ],
+    [
+      "480",
+      19
+    ],
+    [
+      "576",
+      8
+    ],
+    [
+      "2k",
+      1
+    ]
+  ],
+  "most_rewatched_movies": [
+    {
+      "title": "2012",
+      "year": 2009,
+      "view_count": 1,
+      "last_viewed_at": "2026-05-11T00:39:52+00:00"
+    },
+    {
+      "title": "Amadeus",
+      "year": 1984,
+      "view_count": 1,
+      "last_viewed_at": "2026-05-18T03:06:45+00:00"
+    },
+    {
+      "title": "Apollo 13",
+      "year": 1995,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-13T21:20:13+00:00"
+    },
+    {
+      "title": "Army of Thieves",
+      "year": 2021,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-26T15:35:30+00:00"
+    },
+    {
+      "title": "Captain America: The First Avenger",
+      "year": 2011,
+      "view_count": 1,
+      "last_viewed_at": "2026-07-13T17:12:46+00:00"
+    },
+    {
+      "title": "Deepwater Horizon",
+      "year": 2016,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-27T16:45:30+00:00"
+    },
+    {
+      "title": "The Devil Wears Prada 2",
+      "year": 2026,
+      "view_count": 1,
+      "last_viewed_at": "2026-07-05T01:03:51+00:00"
+    },
+    {
+      "title": "The Fast and the Furious: Tokyo Drift",
+      "year": 2006,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-14T22:11:05+00:00"
+    },
+    {
+      "title": "Glass Onion",
+      "year": 2022,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-28T15:08:20+00:00"
+    },
+    {
+      "title": "Gone in 60 Seconds",
+      "year": 2000,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-19T16:16:05+00:00"
+    },
+    {
+      "title": "Jurassic Park",
+      "year": 1993,
+      "view_count": 1,
+      "last_viewed_at": "2026-07-10T16:01:30+00:00"
+    },
+    {
+      "title": "Jurassic World",
+      "year": 2015,
+      "view_count": 1,
+      "last_viewed_at": "2026-07-10T18:52:52+00:00"
+    },
+    {
+      "title": "Jurassic World: Dominion",
+      "year": 2022,
+      "view_count": 1,
+      "last_viewed_at": "2026-07-10T21:22:51+00:00"
+    },
+    {
+      "title": "Knives Out",
+      "year": 2019,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-16T00:35:44+00:00"
+    },
+    {
+      "title": "The Mortal Instruments: City of Bones",
+      "year": 2013,
+      "view_count": 1,
+      "last_viewed_at": "2026-07-04T22:49:43+00:00"
+    },
+    {
+      "title": "Mortal Kombat II",
+      "year": 2026,
+      "view_count": 1,
+      "last_viewed_at": "2026-05-22T12:17:09+00:00"
+    },
+    {
+      "title": "The Running Man",
+      "year": 2025,
+      "view_count": 1,
+      "last_viewed_at": "2026-05-25T00:11:56+00:00"
+    },
+    {
+      "title": "Sky High",
+      "year": 2005,
+      "view_count": 1,
+      "last_viewed_at": "2026-05-23T16:19:35+00:00"
+    },
+    {
+      "title": "Star Wars: Episode I - The Phantom Menace",
+      "year": 1999,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-19T20:42:10+00:00"
+    },
+    {
+      "title": "Star Wars: Episode II - Attack of the Clones",
+      "year": 2002,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-20T03:10:01+00:00"
+    },
+    {
+      "title": "Tower Heist",
+      "year": 2011,
+      "view_count": 1,
+      "last_viewed_at": "2026-06-28T17:13:20+00:00"
+    },
+    {
+      "title": "The Wrecking Crew",
+      "year": 2026,
+      "view_count": 1,
+      "last_viewed_at": "2026-05-30T18:24:01+00:00"
+    }
+  ],
+  "oldest_unwatched_additions": [
+    {
+      "title": "FernGully: The Last Rainforest",
+      "year": 1992,
+      "added_at": "2026-05-06T14:24:30+00:00"
+    },
+    {
+      "title": "Good Luck, Have Fun, Don't Die",
+      "year": 2026,
+      "added_at": "2026-05-06T15:05:27+00:00"
+    },
+    {
+      "title": "Falling Down",
+      "year": 1993,
+      "added_at": "2026-05-06T16:17:42+00:00"
+    },
+    {
+      "title": "Léon: The Professional",
+      "year": 1994,
+      "added_at": "2026-05-07T00:54:36+00:00"
+    },
+    {
+      "title": "The Running Man",
+      "year": 1987,
+      "added_at": "2026-05-07T01:08:32+00:00"
+    },
+    {
+      "title": "The Shining",
+      "year": 1980,
+      "added_at": "2026-05-07T01:08:32+00:00"
+    },
+    {
+      "title": "The Super Mario Galaxy Movie",
+      "year": 2026,
+      "added_at": "2026-05-07T01:08:32+00:00"
+    },
+    {
+      "title": "The Ministry of Ungentlemanly Warfare",
+      "year": 2024,
+      "added_at": "2026-05-07T01:08:35+00:00"
+    },
+    {
+      "title": "The Blues Brothers",
+      "year": 1980,
+      "added_at": "2026-05-07T01:08:36+00:00"
+    },
+    {
+      "title": "The Accountant 2",
+      "year": 2025,
+      "added_at": "2026-05-07T01:08:37+00:00"
+    },
+    {
+      "title": "Project Hail Mary",
+      "year": 2026,
+      "added_at": "2026-05-07T01:08:37+00:00"
+    },
+    {
+      "title": "My Cousin Vinny",
+      "year": 1992,
+      "added_at": "2026-05-07T01:08:38+00:00"
+    },
+    {
+      "title": "Infinite",
+      "year": 2021,
+      "added_at": "2026-05-09T01:12:40+00:00"
+    },
+    {
+      "title": "Uncharted",
+      "year": 2022,
+      "added_at": "2026-05-09T01:12:40+00:00"
+    },
+    {
+      "title": "Everything Everywhere All at Once",
+      "year": 2022,
+      "added_at": "2026-05-09T01:12:43+00:00"
+    },
+    {
+      "title": "Eternal Sunshine of the Spotless Mind",
+      "year": 2004,
+      "added_at": "2026-05-09T01:12:44+00:00"
+    },
+    {
+      "title": "Event Horizon",
+      "year": 1997,
+      "added_at": "2026-05-09T01:12:44+00:00"
+    },
+    {
+      "title": "Civil War",
+      "year": 2024,
+      "added_at": "2026-05-09T01:12:50+00:00"
+    },
+    {
+      "title": "Beavis and Butt-Head Do the Universe",
+      "year": 2022,
+      "added_at": "2026-05-09T01:12:51+00:00"
+    },
+    {
+      "title": "Avatar: Fire and Ash",
+      "year": 2025,
+      "added_at": "2026-05-09T01:12:54+00:00"
+    },
+    {
+      "title": "Arcadian",
+      "year": 2024,
+      "added_at": "2026-05-09T01:12:55+00:00"
+    },
+    {
+      "title": "Braveheart",
+      "year": 1995,
+      "added_at": "2026-05-10T14:42:29+00:00"
+    },
+    {
+      "title": "Edward Scissorhands",
+      "year": 1990,
+      "added_at": "2026-05-10T14:43:59+00:00"
+    },
+    {
+      "title": "The Dukes of Hazzard: The Beginning",
+      "year": 2007,
+      "added_at": "2026-05-10T15:28:24+00:00"
+    },
+    {
+      "title": "Swingers",
+      "year": 1996,
+      "added_at": "2026-05-10T16:05:12+00:00"
+    }
+  ]
+}
