@@ -44,7 +44,10 @@ nano .env
 ```
 
 The repository's `.env` contains Plex credentials and is intentionally ignored
-by Git.
+by Git. In standalone mode, Compose also reads `PUID`, `PGID`, and
+`LIBRARIAN_PORT` from this file. In ARR-stack overlay mode, those interpolation
+values come from the ARR stack's top-level `.env` or the invoking shell; their
+defaults are `1000`, `1000`, and `8787`.
 
 ## Preserve the existing Phase 2 export
 
