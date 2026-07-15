@@ -36,7 +36,7 @@ class Settings:
     log_level: str
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         return cls(
             plex_url=os.getenv("PLEX_URL", "").strip().rstrip("/"),
             plex_token=os.getenv("PLEX_TOKEN", "").strip(),
