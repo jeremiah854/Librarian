@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import os
-from pathlib import Path
 
 from . import __version__
 from .runner import analyze_library, export_library, refresh_all

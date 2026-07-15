@@ -43,6 +43,7 @@ class JobManager:
                 operation=operation,
                 started_at=_now(),
             )
+            accepted = asdict(self._state)
         thread = threading.Thread(
             target=self._execute,
             args=(operation,),
@@ -50,7 +51,7 @@ class JobManager:
             daemon=True,
         )
         thread.start()
-        return self.snapshot()
+        return accepted
 
     def _execute(self, operation: str) -> None:
         exit_code = 1
