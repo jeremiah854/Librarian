@@ -73,6 +73,15 @@ cd /docker/compose/librarian
 ./tools/arr-compose config
 ```
 
+The helper searches the repository's parent directory for `compose.yml`,
+`compose.yaml`, `docker-compose.yml`, or `docker-compose.yaml`. When the ARR
+stack lives elsewhere, point to it explicitly:
+
+```bash
+ARR_COMPOSE_FILE=/docker/compose/arr-stack/docker-compose.yml \
+  ./tools/arr-compose config
+```
+
 Build and start only Librarian:
 
 ```bash
