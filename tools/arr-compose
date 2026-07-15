@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+STACK_DIR="$(dirname "$REPO_DIR")"
+BASE_FILE=""
+
+for candidate in compose.yml compose.yaml docker-compose.yml docker-compose.yaml; do
+  if [[ -f "$STACK_DIR/$candidate" ]]; then
+    BASE_FILE="$STACK_DIR/$candidate"
+    break
+  fi
+done
+
+if [[ -z "$BASE_FILE" ]]; then
+  echo "No base Compose file found in $STACK_DIR" >&2
+  echo "Expected compose.yml, compose.yaml, docker-compose.yml, or docker-compose.yaml" >&2
+  exit 2
+fi
+
+exec docker compose \
+  --project-directory "$STACK_DIR" \
+  -f "$BASE_FILE" \
+  -f "$REPO_DIR/compose.arr-stack.yaml" \
+  "$@"

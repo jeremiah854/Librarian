@@ -1,0 +1,30 @@
+# Combine this file with the existing ARR/Argus Compose file.
+# Expected layout:
+#   <stack-directory>/docker-compose.yml (or compose.yml)
+#   <stack-directory>/librarian/compose.arr-stack.yaml
+
+services:
+  librarian:
+    build:
+      context: ./librarian
+    image: plex-librarian:local
+    container_name: librarian
+    init: true
+    user: "${PUID:-1000}:${PGID:-1000}"
+    env_file:
+      - ./librarian/.env
+    environment:
+      TZ: ${TZ:-America/Chicago}
+      CONFIG_DIR: /config
+      OUTPUT_DIR: /output
+    ports:
+      - "${LIBRARIAN_PORT:-8787}:8787"
+    volumes:
+      - ./librarian/config:/config
+      - ./librarian/output:/output
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

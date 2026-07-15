@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SOURCE="${1:-$(dirname "$REPO_DIR")/librarian-v0.2-backup/output}"
+
+if [[ ! -d "$SOURCE" ]]; then
+  echo "Source output directory does not exist: $SOURCE" >&2
+  exit 2
+fi
+
+mkdir -p "$REPO_DIR/output"
+cp -a "$SOURCE"/. "$REPO_DIR/output"/
+chown -R "$(id -u):$(id -g)" "$REPO_DIR/output" 2>/dev/null || true
+printf 'Copied existing output from %s to %s\n' "$SOURCE" "$REPO_DIR/output"
