@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+import json
 import logging
 import subprocess
 import sys
+from pathlib import Path
 
+from .db import database_summary, upgrade_database
+from .embeddings import generate_embeddings
+from .enrichment import enrich_library_with_tmdb, generate_tmdb_candidates
+from .importer import import_export_directory
+from .recommendations import run_recommendations
 from .settings import Settings
 
 LOG = logging.getLogger(__name__)
@@ -48,12 +55,71 @@ def analyze_library(settings: Settings | None = None) -> int:
     )
 
 
+def import_database(
+    settings: Settings | None = None, input_dir: Path | None = None
+) -> int:
+    settings = settings or Settings.from_env()
+    input_dir = input_dir or settings.output_dir
+    if not (input_dir / "movies.csv").exists():
+        LOG.error("Cannot import: %s does not exist", input_dir / "movies.csv")
+        return 2
+    stats = import_export_directory(input_dir, settings)
+    LOG.info("SQL import: %s", json.dumps(vars(stats), default=str))
+    return 0
+
+
+def enrich_tmdb(settings: Settings | None = None) -> int:
+    settings = settings or Settings.from_env()
+    stats = enrich_library_with_tmdb(settings)
+    LOG.info("TMDb enrichment: %s", stats)
+    return 0
+
+
+def build_candidates(settings: Settings | None = None) -> int:
+    settings = settings or Settings.from_env()
+    stats = generate_tmdb_candidates(settings)
+    LOG.info("TMDb candidates: %s", stats)
+    return 0
+
+
+def embed_library(settings: Settings | None = None) -> int:
+    settings = settings or Settings.from_env()
+    stats = generate_embeddings(settings)
+    LOG.info("Embeddings: %s", stats)
+    return 0
+
+
+def recommend_library(settings: Settings | None = None) -> int:
+    settings = settings or Settings.from_env()
+    stats = run_recommendations(settings)
+    LOG.info("Recommendations: %s", stats)
+    return 0
+
+
 def refresh_all(settings: Settings | None = None) -> int:
     settings = settings or Settings.from_env()
     export_code = export_library(settings)
     if export_code != 0:
         return export_code
+    import_code = import_database(settings)
+    if import_code != 0:
+        return import_code
     return analyze_library(settings)
+
+
+def intelligence_pipeline(settings: Settings | None = None) -> int:
+    settings = settings or Settings.from_env()
+    upgrade_database(settings)
+    summary = database_summary(settings)
+    if int(summary.get("counts", {}).get("library_items", 0)) == 0:
+        import_code = import_database(settings)
+        if import_code != 0:
+            return import_code
+    for operation in (enrich_tmdb, build_candidates, embed_library, recommend_library):
+        code = operation(settings)
+        if code != 0:
+            return code
+    return 0
 
 
 def output_files(settings: Settings | None = None) -> list[dict[str, object]]:
