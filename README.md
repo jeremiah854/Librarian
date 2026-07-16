@@ -1,130 +1,246 @@
 # Plex Librarian
 
-Plex Librarian exports Plex metadata, analyzes the shape of a collection,
-identifies collection gaps, and serves the generated report through a small web
-application.
+Plex Librarian turns a Plex collection into a persistent local catalog, enriches
+that catalog with verified external metadata, finds titles that are not already
+owned, and uses local embeddings plus a constrained local LLM to explain and
+rerank recommendations.
 
-This `1.0.0-dev.2` repository keeps the validated Phase 2 exporter and analyzer
-working while introducing a maintainable package, CLI, API, dashboard, tests,
-and Docker deployment.
+Version `1.1.0-dev.1` is the first SQL- and Ollama-enabled release.
 
-## Recommended location
+## What is implemented
 
-Place the repository beside the existing ARR/Argus Compose file:
+- SQLite is the authoritative application datastore at `/config/librarian.db`.
+- Alembic applies versioned schema migrations automatically.
+- Existing Phase 1 CSV exports can be imported idempotently.
+- Separate Plex editions with the same title and year remain distinct.
+- TMDb IDs are matched and detailed metadata is cached locally.
+- TMDb recommendation and similar-title endpoints generate verified candidates.
+- Owned titles are removed by TMDb ID, IMDb ID, and normalized title/year.
+- EmbeddingGemma vectors are stored in SQLite as compact float32 blobs.
+- Llama 3.2 3B reranks a verified shortlist using JSON-schema-constrained output.
+- Every “because you own” title is validated against the local Plex catalog.
+- Recommendation runs, evidence, external ratings, and user feedback persist.
+- CSV, JSON, and HTML remain available as report/export formats.
+- The legacy Phase 2 report remains available during the transition.
+
+## Provider status
+
+| Provider | Status in this release |
+|---|---|
+| Plex | Read-only export and SQL import implemented |
+| TMDb | Matching, enrichment, candidate generation, ratings, and cache implemented |
+| Ollama | Embeddings and structured local-LLM reranking implemented |
+| IMDb noncommercial datasets | Schema is ready; importer is planned for the next provider release |
+| Rotten Tomatoes | No scraper is included; a supported/licensed adapter remains future work |
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Data flow
+
+```text
+Plex API
+  -> CSV compatibility export
+  -> SQLite catalog
+  -> TMDb ID matching and provider cache
+  -> verified recommendation candidates
+  -> EmbeddingGemma semantic evidence
+  -> deterministic score
+  -> local Llama structured reranking
+  -> validated recommendations and feedback
+  -> dashboard / JSON / CSV / HTML
+```
+
+## Persistent paths
+
+```text
+/config/librarian.db                  SQLite database
+/output/movies.csv                    compatibility export
+/output/recommendations_dynamic.csv   latest dynamic recommendations
+/output/recommendations_dynamic.json  machine-readable result
+/output/recommendations_dynamic.html  recommendation report
+```
+
+The database and reports are deliberately separate. Deleting `/output` does not
+delete the catalog, model feedback, provider cache, or recommendation history.
+
+## ARR/Argus deployment
+
+The repository is intended to live beside the existing ARR/Argus Compose file:
 
 ```text
 /docker/compose/
-├── docker-compose.yml        # existing ARR/Argus stack; compose.yml also works
-└── librarian/
-    ├── compose.arr-stack.yaml
-    ├── Dockerfile
-    ├── src/
-    ├── config/
-    └── output/
+├── docker-compose.yml
+├── librarian/
+│   ├── compose.arr-stack.yaml
+│   ├── config/
+│   └── output/
+└── ollama/
+    └── models/
 ```
 
-## Install from the Git bundle
-
-The release includes a Git bundle. On Onyxia:
-
-```bash
-cd /docker/compose
-mv librarian librarian-v0.2-backup
-git clone /path/to/plex-librarian-v1.0-dev2.bundle librarian
-cd librarian
-cp .env.example .env
-```
-
-Copy the Plex values from the previous `.env`, then confirm ownership values:
-
-```bash
-id -u
-id -g
-nano .env
-```
-
-The repository's `.env` contains Plex credentials and is intentionally ignored
-by Git. In standalone mode, Compose also reads `PUID`, `PGID`, and
-`LIBRARIAN_PORT` from this file. In ARR-stack overlay mode, those interpolation
-values come from the ARR stack's top-level `.env` or the invoking shell; their
-defaults are `1000`, `1000`, and `8787`.
-
-## Preserve the existing Phase 2 export
-
-```bash
-cd /docker/compose/librarian
-./tools/migrate-v02-output
-```
-
-A different source can be supplied explicitly:
-
-```bash
-./tools/migrate-v02-output /path/to/old/output
-```
-
-## Add Librarian to the ARR/Argus stack
-
-No destructive edit of the existing Compose file is required. The helper
-combines the base file with `compose.arr-stack.yaml` as one Compose project.
-Librarian therefore uses the same default project network as Argus and the ARR
-services.
+The `tools/arr-compose` helper combines the existing stack and
+`compose.arr-stack.yaml` without destructively editing the base Compose file.
 
 Validate the combined configuration:
 
 ```bash
 cd /docker/compose/librarian
 ./tools/arr-compose config
+./tools/arr-compose config --services
 ```
 
-The helper searches the repository's parent directory for `compose.yml`,
-`compose.yaml`, `docker-compose.yml`, or `docker-compose.yaml`. When the ARR
-stack lives elsewhere, point to it explicitly:
+Start or rebuild the two relevant services:
 
 ```bash
-ARR_COMPOSE_FILE=/docker/compose/arr-stack/docker-compose.yml \
-  ./tools/arr-compose config
+./tools/arr-compose up -d --build librarian ollama
 ```
 
-Build and start only Librarian:
+Check them:
 
 ```bash
-./tools/arr-compose up -d --build librarian
-./tools/arr-compose ps librarian
-./tools/arr-compose logs -f librarian
+./tools/arr-compose ps librarian ollama
+./tools/arr-compose logs --tail=100 librarian ollama
 ```
 
-Dashboard:
+## Configuration
+
+Copy `.env.example` to `.env` and preserve the existing Plex values. Add a TMDb
+application access token and the local model settings:
+
+```dotenv
+DATABASE_URL=sqlite:////config/librarian.db
+
+TMDB_ACCESS_TOKEN=replace_with_tmdb_bearer_token
+TMDB_LANGUAGE=en-US
+TMDB_REGION=US
+
+LLM_ENABLED=true
+LLM_BASE_URL=http://ollama:11434
+LLM_MODEL=llama3.2:3b-instruct-q4_K_M
+LLM_CONTEXT_LENGTH=4096
+LLM_TEMPERATURE=0
+
+EMBEDDINGS_ENABLED=true
+EMBEDDING_BASE_URL=http://ollama:11434
+EMBEDDING_MODEL=embeddinggemma
+EMBEDDING_BATCH_SIZE=16
+```
+
+Do not commit `.env`; it contains Plex and TMDb credentials.
+
+## Models
+
+The validated P2000 configuration uses:
 
 ```text
-http://ONYXIA-IP:8787
+Generation:  llama3.2:3b-instruct-q4_K_M
+Embeddings:  embeddinggemma
+Context:     4096 for Llama; EmbeddingGemma uses its model limit
+Parallelism: one request and one loaded model
 ```
 
-Health check:
+Pull models when they are not already installed:
 
 ```bash
-curl -fsS http://127.0.0.1:8787/health
+./tools/arr-compose exec ollama ollama pull llama3.2:3b-instruct-q4_K_M
+./tools/arr-compose exec ollama ollama pull embeddinggemma
 ```
 
-## Run the analysis
-
-Analyze an existing `output/movies.csv`:
+Confirm GPU placement:
 
 ```bash
-./tools/arr-compose exec librarian librarian analyze
+./tools/arr-compose exec ollama ollama ps
+nvidia-smi
 ```
 
-Export fresh metadata from Plex and analyze it:
+## Upgrade from `1.0.0-dev.2`
+
+Back up the persistent data before changing code:
+
+```bash
+cd /docker/compose/librarian
+cp -a config "config.backup-$(date +%Y%m%d-%H%M%S)"
+cp -a output "output.backup-$(date +%Y%m%d-%H%M%S)"
+```
+
+Fetch the new release bundle into the existing Git repository:
+
+```bash
+git status
+git fetch /path/to/plex-librarian-v1.1-dev1.bundle main
+git merge --ff-only FETCH_HEAD
+```
+
+If `git status` is not clean, commit or preserve local changes before merging.
+The ignored `.env`, `config/`, and `output/` contents are not replaced by Git.
+
+Rebuild and apply migrations:
+
+```bash
+./tools/arr-compose up -d --build librarian ollama
+./tools/arr-compose exec librarian librarian db upgrade
+./tools/arr-compose exec librarian librarian doctor
+```
+
+## First SQL import
+
+Import the existing Phase 1 files already present under `/output`:
+
+```bash
+./tools/arr-compose exec librarian librarian import-sql
+```
+
+The importer is idempotent. Repeating the command records another sync run but
+does not duplicate unchanged library items, credits, genres, or media variants.
+
+A full Plex refresh now performs three operations:
+
+```text
+Plex export -> SQLite import -> legacy Phase 2 report
+```
+
+Run it with:
 
 ```bash
 ./tools/arr-compose exec librarian librarian refresh
 ```
 
-Other CLI commands:
+## Intelligence pipeline
+
+Run each stage separately when diagnosing or tuning:
 
 ```bash
-./tools/arr-compose exec librarian librarian doctor
-./tools/arr-compose exec librarian librarian export
-./tools/arr-compose exec librarian librarian --version
+./tools/arr-compose exec librarian librarian enrich
+./tools/arr-compose exec librarian librarian candidates
+./tools/arr-compose exec librarian librarian embed
+./tools/arr-compose exec librarian librarian recommend
+```
+
+Or run the complete sequence:
+
+```bash
+./tools/arr-compose exec librarian librarian intelligence
+```
+
+The first embedding pass processes all movies plus current candidates. Later
+passes skip rows whose semantic input hash has not changed.
+
+## CLI
+
+```text
+librarian serve
+librarian doctor
+librarian db upgrade
+librarian db status
+librarian export
+librarian import-sql [--input PATH]
+librarian analyze
+librarian refresh
+librarian enrich [--limit N] [--force]
+librarian candidates [--seeds N] [--limit N] [--pages N]
+librarian embed [--limit N] [--library-only | --candidates-only]
+librarian recommend [--limit N]
+librarian intelligence
 ```
 
 ## API
@@ -132,37 +248,54 @@ Other CLI commands:
 ```text
 GET  /health
 GET  /api/status
+GET  /api/recommendations
+POST /api/feedback
 POST /api/jobs/export
-POST /api/jobs/analyze
+POST /api/jobs/import
 POST /api/jobs/refresh
+POST /api/jobs/enrich
+POST /api/jobs/candidates
+POST /api/jobs/embed
+POST /api/jobs/recommend
+POST /api/jobs/intelligence
 GET  /report
+GET  /recommendations-report
 ```
 
-## Standalone deployment
+Feedback actions currently stored by the API include:
 
-From the repository directory:
+```text
+wanted, loved, liked, disliked, not_interested, hide, already_own,
+more_like_this, less_like_this, wrong_match
+```
+
+Negative feedback is already used to suppress candidates. More detailed
+preference learning will be layered on top of this history.
+
+## Recommendation guardrails
+
+The LLM is not asked to invent movies. Before it runs, Librarian has already:
+
+1. resolved a real TMDb candidate;
+2. excluded owned titles;
+3. computed deterministic source, rating, popularity, and semantic scores;
+4. selected verified owned-film evidence;
+5. constrained the response to a JSON schema containing only permitted IDs.
+
+Returned candidate and evidence IDs are validated again before persistence. A
+failed LLM response falls back to the deterministic score rather than aborting
+the recommendation run.
+
+## Development
 
 ```bash
-cp .env.example .env
-nano .env
-docker compose up -d --build
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+ruff check .
+pytest
 ```
 
-## Publish to a remote Git host
-
-The release is already initialized with Git history. After creating an empty
-repository on GitHub, GitLab, Gitea, or another host:
-
-```bash
-cd /docker/compose/librarian
-git remote add origin <REMOTE-REPOSITORY-URL>
-git push -u origin main
-```
-
-Do not force-add `.env`; it contains the Plex token.
-
-## Next development phase
-
-The next implementation replaces title-only candidate matching with a local
-catalog indexed primarily by TMDb and IMDb identifiers, then adds cached TMDb
-enrichment and explainable “because you own…” recommendation evidence.
+The test suite covers migrations, duplicate editions, idempotent high-volume
+imports, TMDb and Ollama clients, vector persistence, structured reranking, and
+recommendation evidence.
