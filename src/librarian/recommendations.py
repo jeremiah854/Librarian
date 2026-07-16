@@ -5,7 +5,7 @@ import html
 import json
 import math
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +17,6 @@ from .db import session_scope, upgrade_database
 from .embeddings import unpack_vector
 from .models import (
     Candidate,
-    CandidateSource,
     Embedding,
     LibraryItem,
     Recommendation,
@@ -191,7 +190,7 @@ def _write_outputs(
 
     payload = {
         "run_id": run.id,
-        "generated_at": (run.completed_at or datetime.now(timezone.utc)).isoformat(),
+        "generated_at": (run.completed_at or datetime.now(UTC)).isoformat(),
         "provider": run.provider,
         "model": run.model,
         "recommendations": rows,
@@ -207,22 +206,18 @@ def _write_outputs(
             for value in str(row["because_you_own"]).split(" | ")
             if value
         )
-        strengths = "".join(
-            f"<li>{html.escape(value)}</li>" for value in row["strengths_list"]
-        )
-        concerns = "".join(
-            f"<li>{html.escape(value)}</li>" for value in row["concerns_list"]
-        )
+        strengths = "".join(f"<li>{html.escape(value)}</li>" for value in row["strengths_list"])
+        concerns = "".join(f"<li>{html.escape(value)}</li>" for value in row["concerns_list"])
         cards.append(
             f"""
             <article class="card">
-              <div class="score">{row['final_score']:.1f}</div>
-              <h2>{html.escape(row['title'])} <small>({row['year'] or '—'})</small></h2>
-              <p class="meta">Confidence: {html.escape(row['confidence'])} · TMDb votes: {row['vote_count']}</p>
-              <p>{html.escape(row['explanation'])}</p>
+              <div class="score">{row["final_score"]:.1f}</div>
+              <h2>{html.escape(row["title"])} <small>({row["year"] or "—"})</small></h2>
+              <p class="meta">Confidence: {html.escape(row["confidence"])} · TMDb votes: {row["vote_count"]}</p>
+              <p>{html.escape(row["explanation"])}</p>
               <h3>Because you own</h3><ul>{evidence}</ul>
               <h3>Strengths</h3><ul>{strengths}</ul>
-              {f'<h3>Considerations</h3><ul>{concerns}</ul>' if concerns else ''}
+              {f"<h3>Considerations</h3><ul>{concerns}</ul>" if concerns else ""}
             </article>
             """
         )
@@ -232,8 +227,8 @@ def _write_outputs(
 :root{{color-scheme:dark}}body{{font-family:system-ui,sans-serif;background:#0f1115;color:#edf0f5;max-width:1200px;margin:auto;padding:2rem}}
 header{{margin-bottom:2rem}}.grid{{display:grid;gap:1rem}}.card{{position:relative;background:#191d24;border:1px solid #343b47;border-radius:14px;padding:1.2rem 1.4rem}}
 .score{{position:absolute;right:1rem;top:1rem;font-size:1.7rem;font-weight:750;color:#f0c45d}}h2{{padding-right:5rem;margin-top:0}}small,.meta{{color:#aab2bf}}h3{{font-size:.9rem;text-transform:uppercase;letter-spacing:.06em;color:#d9b45e;margin-bottom:.25rem}}ul{{margin-top:.25rem}}</style></head>
-<body><header><h1>Dynamic recommendations</h1><p>Run {run.id} · {html.escape(run.provider)} · {html.escape(run.model or 'deterministic')}</p></header>
-<div class="grid">{''.join(cards)}</div></body></html>"""
+<body><header><h1>Dynamic recommendations</h1><p>Run {run.id} · {html.escape(run.provider)} · {html.escape(run.model or "deterministic")}</p></header>
+<div class="grid">{"".join(cards)}</div></body></html>"""
     (output_dir / "recommendations_dynamic.html").write_text(report, encoding="utf-8")
 
 
@@ -254,9 +249,7 @@ def run_recommendations(
     try:
         with session_scope(settings) as session:
             candidates = session.scalars(
-                select(Candidate)
-                .options(selectinload(Candidate.sources))
-                .order_by(Candidate.id)
+                select(Candidate).options(selectinload(Candidate.sources)).order_by(Candidate.id)
             ).all()
             excluded_candidate_ids = {
                 value
@@ -271,9 +264,7 @@ def run_recommendations(
                 if value is not None
             }
             candidates = [
-                candidate
-                for candidate in candidates
-                if candidate.id not in excluded_candidate_ids
+                candidate for candidate in candidates if candidate.id not in excluded_candidate_ids
             ]
             stats.candidates_examined = len(candidates)
             if not candidates:
@@ -328,10 +319,13 @@ def run_recommendations(
                 for candidate in candidates
             }
             max_source = max(source_totals.values(), default=1.0) or 1.0
-            max_popularity = max(
-                (math.log1p(candidate.popularity) for candidate in candidates),
-                default=1.0,
-            ) or 1.0
+            max_popularity = (
+                max(
+                    (math.log1p(candidate.popularity) for candidate in candidates),
+                    default=1.0,
+                )
+                or 1.0
+            )
 
             scored: list[dict[str, Any]] = []
             for candidate in candidates:
@@ -345,14 +339,10 @@ def run_recommendations(
                     if candidate_embedding.vector_norm > 0:
                         vector = vector / candidate_embedding.vector_norm
                     similarities = library_matrix @ vector
-                    count = min(
-                        settings.recommendation_evidence_count, similarities.size
-                    )
+                    count = min(settings.recommendation_evidence_count, similarities.size)
                     if count:
                         top_indices = np.argpartition(similarities, -count)[-count:]
-                        top_indices = top_indices[
-                            np.argsort(similarities[top_indices])[::-1]
-                        ]
+                        top_indices = top_indices[np.argsort(similarities[top_indices])[::-1]]
                         evidence = [
                             (
                                 library_by_id[library_ids[int(index)]],
@@ -365,9 +355,7 @@ def run_recommendations(
                             min(
                                 1.0,
                                 0.65 * evidence[0][1]
-                                + 0.35
-                                * sum(value for _, value in evidence)
-                                / len(evidence),
+                                + 0.35 * sum(value for _, value in evidence) / len(evidence),
                             ),
                         )
                 source_score = source_totals[candidate.id] / max_source
@@ -469,9 +457,7 @@ def run_recommendations(
                         "strengths": strengths,
                         "concerns": concerns,
                         "evidence": [
-                            pair
-                            for pair in evidence
-                            if pair[0].id in selected_evidence_ids
+                            pair for pair in evidence if pair[0].id in selected_evidence_ids
                         ],
                     }
                 )
@@ -533,7 +519,7 @@ def run_recommendations(
                 stats.recommendations_saved += 1
 
             run.status = "completed"
-            run.completed_at = datetime.now(timezone.utc)
+            run.completed_at = datetime.now(UTC)
             session.flush()
             _write_outputs(settings.output_dir, run, output_rows)
     finally:

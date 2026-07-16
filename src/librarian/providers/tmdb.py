@@ -75,9 +75,7 @@ class TMDbClient:
         return self._request("/configuration")
 
     def find_by_imdb(self, imdb_id: str) -> list[dict[str, Any]]:
-        payload = self._request(
-            f"/find/{imdb_id}", {"external_source": "imdb_id"}
-        )
+        payload = self._request(f"/find/{imdb_id}", {"external_source": "imdb_id"})
         results = payload.get("movie_results", [])
         return results if isinstance(results, list) else []
 
@@ -101,9 +99,7 @@ class TMDbClient:
         )
 
     def recommendations(self, movie_id: int, page: int = 1) -> list[dict[str, Any]]:
-        payload = self._request(
-            f"/movie/{movie_id}/recommendations", {"page": page}
-        )
+        payload = self._request(f"/movie/{movie_id}/recommendations", {"page": page})
         results = payload.get("results", [])
         return results if isinstance(results, list) else []
 

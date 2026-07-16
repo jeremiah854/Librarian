@@ -7,15 +7,20 @@ from pathlib import Path
 
 from . import __version__
 from .db import database_summary, upgrade_database
-from .embeddings import generate_embeddings, stats_to_json as embedding_stats_json
+from .embeddings import generate_embeddings
+from .embeddings import stats_to_json as embedding_stats_json
 from .enrichment import (
     enrich_library_with_tmdb,
     generate_tmdb_candidates,
+)
+from .enrichment import (
     stats_to_json as enrichment_stats_json,
 )
-from .importer import import_export_directory, stats_json as import_stats_json
+from .importer import import_export_directory
+from .importer import stats_json as import_stats_json
 from .providers.ollama import OllamaClient
-from .recommendations import run_recommendations, stats_to_json as recommendation_stats_json
+from .recommendations import run_recommendations
+from .recommendations import stats_to_json as recommendation_stats_json
 from .runner import analyze_library, export_library, intelligence_pipeline, refresh_all
 from .settings import Settings
 
@@ -31,8 +36,12 @@ def _doctor() -> int:
     print(f"PLEX_URL: {'configured' if settings.plex_url else 'missing'}")
     print(f"PLEX_TOKEN: {'configured' if settings.plex_token else 'missing'}")
     print(f"TMDB_ACCESS_TOKEN: {'configured' if settings.tmdb_access_token else 'missing'}")
-    print(f"OUTPUT_DIR: {settings.output_dir} ({'writable' if output_writable else 'not writable'})")
-    print(f"CONFIG_DIR: {settings.config_dir} ({'writable' if config_writable else 'not writable'})")
+    print(
+        f"OUTPUT_DIR: {settings.output_dir} ({'writable' if output_writable else 'not writable'})"
+    )
+    print(
+        f"CONFIG_DIR: {settings.config_dir} ({'writable' if config_writable else 'not writable'})"
+    )
     print(json.dumps(database_summary(settings), indent=2, default=str))
     if settings.llm_enabled or settings.embedding_enabled:
         try:
@@ -125,14 +134,14 @@ def main() -> int:
             print(json.dumps(database_summary(settings), indent=2, default=str))
             return 0
     if args.command == "import-sql":
-        print(import_stats_json(import_export_directory(args.input or settings.output_dir, settings)))
+        print(
+            import_stats_json(import_export_directory(args.input or settings.output_dir, settings))
+        )
         return 0
     if args.command == "enrich":
         print(
             enrichment_stats_json(
-                enrich_library_with_tmdb(
-                    settings, limit=args.limit, force=args.force
-                )
+                enrich_library_with_tmdb(settings, limit=args.limit, force=args.force)
             )
         )
         return 0
@@ -161,11 +170,7 @@ def main() -> int:
         )
         return 0
     if args.command == "recommend":
-        print(
-            recommendation_stats_json(
-                run_recommendations(settings, result_count=args.limit)
-            )
-        )
+        print(recommendation_stats_json(run_recommendations(settings, result_count=args.limit)))
         return 0
     if args.command == "intelligence":
         return intelligence_pipeline(settings)

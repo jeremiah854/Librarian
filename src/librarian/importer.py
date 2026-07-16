@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import csv
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
@@ -64,8 +65,7 @@ def _item_values(media_type: str, row: dict[str, str], row_hash: str) -> dict[st
     values: dict[str, Any] = {
         "media_type": media_type,
         "library_name": str(row.get("library") or ""),
-        "plex_rating_key": str(row.get("rating_key") or "").strip()
-        or f"missing:{row_hash[:20]}",
+        "plex_rating_key": str(row.get("rating_key") or "").strip() or f"missing:{row_hash[:20]}",
         "title": title,
         "normalized_title": normalize_title(title),
         "sort_title": str(row.get("sort_title") or ""),
@@ -97,7 +97,7 @@ def _item_values(media_type: str, row: dict[str, str], row_hash: str) -> dict[st
         "last_viewed_at": parse_datetime(row.get("last_viewed_at")),
         "originally_available_at": parse_datetime(row.get("originally_available_at")),
         "source_hash": row_hash,
-        "synced_at": datetime.now(timezone.utc),
+        "synced_at": datetime.now(UTC),
     }
     return values
 
@@ -112,7 +112,9 @@ def _bulk_delete_for_items(session: Session, table: Any, column: Any, item_ids: 
         session.execute(delete(table).where(column.in_(chunk)))
 
 
-def _bulk_insert(session: Session, table: Any, rows: list[dict[str, Any]], size: int = 4000) -> None:
+def _bulk_insert(
+    session: Session, table: Any, rows: list[dict[str, Any]], size: int = 4000
+) -> None:
     for chunk in _chunks(rows, size):
         session.execute(insert(table), chunk)
 
@@ -125,9 +127,7 @@ def _import_rows(
 ) -> list[tuple[LibraryItem, str, dict[str, str]]]:
     existing = session.scalars(select(LibraryItem)).all()
     by_plex = {
-        (item.media_type, item.plex_rating_key): item
-        for item in existing
-        if item.plex_rating_key
+        (item.media_type, item.plex_rating_key): item for item in existing if item.plex_rating_key
     }
     by_title = {
         (item.media_type, item.normalized_title, item.year, item.library_name): item
@@ -148,11 +148,7 @@ def _import_rows(
                 values["library_name"],
             )
             raw_rating_key = str(row.get("rating_key") or "").strip()
-            item = (
-                by_plex.get(plex_key)
-                if raw_rating_key
-                else by_title.get(title_key)
-            )
+            item = by_plex.get(plex_key) if raw_rating_key else by_title.get(title_key)
             if item is not None and item.source_hash == row_hash:
                 stats.rows_unchanged += 1
                 continue
@@ -184,16 +180,10 @@ def _replace_metadata(
     _bulk_delete_for_items(
         session, library_item_genres, library_item_genres.c.library_item_id, item_ids
     )
-    _bulk_delete_for_items(
-        session, collection_items, collection_items.c.library_item_id, item_ids
-    )
+    _bulk_delete_for_items(session, collection_items, collection_items.c.library_item_id, item_ids)
 
     genre_names = sorted(
-        {
-            name
-            for _, _, row in changed
-            for name in split_pipe(row.get("genres"))
-        },
+        {name for _, _, row in changed for name in split_pipe(row.get("genres"))},
         key=str.casefold,
     )
     genres = {genre.name.casefold(): genre for genre in session.scalars(select(Genre)).all()}
@@ -257,9 +247,7 @@ def _replace_metadata(
             )
         for name in dict.fromkeys(split_pipe(row.get("collections"))):
             collection = collections[(item.library_name.casefold(), name.casefold())]
-            collection_rows.append(
-                {"collection_id": collection.id, "library_item_id": item.id}
-            )
+            collection_rows.append({"collection_id": collection.id, "library_item_id": item.id})
         if media_type == "movie":
             media_rows.append(
                 {
@@ -269,26 +257,14 @@ def _replace_metadata(
                     "file_count": parse_int(row.get("file_count")) or 0,
                     "total_size_bytes": parse_int(row.get("total_size_bytes")) or 0,
                     "total_size_gb": parse_float(row.get("total_size_gb")) or 0.0,
-                    "video_resolutions_json": json.dumps(
-                        split_pipe(row.get("video_resolutions"))
-                    ),
-                    "video_codecs_json": json.dumps(
-                        split_pipe(row.get("video_codecs"))
-                    ),
-                    "dynamic_ranges_json": json.dumps(
-                        split_pipe(row.get("video_dynamic_ranges"))
-                    ),
+                    "video_resolutions_json": json.dumps(split_pipe(row.get("video_resolutions"))),
+                    "video_codecs_json": json.dumps(split_pipe(row.get("video_codecs"))),
+                    "dynamic_ranges_json": json.dumps(split_pipe(row.get("video_dynamic_ranges"))),
                     "containers_json": json.dumps(split_pipe(row.get("containers"))),
                     "bitrates_json": json.dumps(split_pipe(row.get("bitrates_kbps"))),
-                    "audio_codecs_json": json.dumps(
-                        split_pipe(row.get("audio_codecs"))
-                    ),
-                    "audio_channels_json": json.dumps(
-                        split_pipe(row.get("audio_channels"))
-                    ),
-                    "audio_layouts_json": json.dumps(
-                        split_pipe(row.get("audio_channel_layouts"))
-                    ),
+                    "audio_codecs_json": json.dumps(split_pipe(row.get("audio_codecs"))),
+                    "audio_channels_json": json.dumps(split_pipe(row.get("audio_channels"))),
+                    "audio_layouts_json": json.dumps(split_pipe(row.get("audio_channel_layouts"))),
                     "file_paths_json": json.dumps(split_pipe(row.get("file_paths"))),
                 }
             )
@@ -302,9 +278,7 @@ def _replace_metadata(
     stats.collection_links = len(collection_rows)
 
 
-def _import_collection_metadata(
-    session: Session, rows: list[dict[str, str]]
-) -> int:
+def _import_collection_metadata(session: Session, rows: list[dict[str, str]]) -> int:
     existing = {
         (collection.library_name.casefold(), collection.title.casefold()): collection
         for collection in session.scalars(select(Collection)).all()
@@ -336,9 +310,7 @@ def _import_collection_metadata(
     return count
 
 
-def import_export_directory(
-    input_dir: Path, settings: Settings | None = None
-) -> ImportStats:
+def import_export_directory(input_dir: Path, settings: Settings | None = None) -> ImportStats:
     settings = settings or Settings.from_env()
     upgrade_database(settings)
     movies = _read_csv(input_dir / "movies.csv")
@@ -351,7 +323,7 @@ def import_export_directory(
             source="csv",
             status="running",
             source_path=str(input_dir),
-            started_at=datetime.now(timezone.utc),
+            started_at=datetime.now(UTC),
         )
         session.add(sync)
         session.flush()
@@ -364,11 +336,11 @@ def import_export_directory(
             sync.rows_created = stats.rows_created
             sync.rows_updated = stats.rows_updated
             sync.rows_unchanged = stats.rows_unchanged
-            sync.completed_at = datetime.now(timezone.utc)
+            sync.completed_at = datetime.now(UTC)
         except Exception as exc:
             sync.status = "failed"
             sync.error = str(exc)
-            sync.completed_at = datetime.now(timezone.utc)
+            sync.completed_at = datetime.now(UTC)
             raise
     return stats
 

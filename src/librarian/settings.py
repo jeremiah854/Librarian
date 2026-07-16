@@ -88,26 +88,18 @@ class Settings:
             provider_cache_days=_int_env("PROVIDER_CACHE_DAYS", 30),
             llm_enabled=_bool_env("LLM_ENABLED", True),
             llm_base_url=os.getenv("LLM_BASE_URL", "http://ollama:11434").rstrip("/"),
-            llm_model=os.getenv(
-                "LLM_MODEL", "llama3.2:3b-instruct-q4_K_M"
-            ).strip(),
+            llm_model=os.getenv("LLM_MODEL", "llama3.2:3b-instruct-q4_K_M").strip(),
             llm_context_length=_int_env("LLM_CONTEXT_LENGTH", 4096),
             llm_temperature=_float_env("LLM_TEMPERATURE", 0.0),
             llm_timeout=_int_env("LLM_TIMEOUT_SECONDS", 300),
             embedding_enabled=_bool_env("EMBEDDINGS_ENABLED", True),
-            embedding_base_url=os.getenv(
-                "EMBEDDING_BASE_URL", "http://ollama:11434"
-            ).rstrip("/"),
+            embedding_base_url=os.getenv("EMBEDDING_BASE_URL", "http://ollama:11434").rstrip("/"),
             embedding_model=os.getenv("EMBEDDING_MODEL", "embeddinggemma").strip(),
             embedding_batch_size=_int_env("EMBEDDING_BATCH_SIZE", 16),
             recommendation_seed_count=_int_env("RECOMMENDATION_SEED_COUNT", 30),
-            recommendation_candidate_count=_int_env(
-                "RECOMMENDATION_CANDIDATE_COUNT", 100
-            ),
+            recommendation_candidate_count=_int_env("RECOMMENDATION_CANDIDATE_COUNT", 100),
             recommendation_result_count=_int_env("RECOMMENDATION_RESULT_COUNT", 25),
-            recommendation_evidence_count=_int_env(
-                "RECOMMENDATION_EVIDENCE_COUNT", 3
-            ),
+            recommendation_evidence_count=_int_env("RECOMMENDATION_EVIDENCE_COUNT", 3),
         )
 
     @property

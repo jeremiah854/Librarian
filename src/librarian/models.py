@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import (
@@ -21,7 +21,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -93,13 +93,9 @@ class LibraryItem(Base):
     added_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_viewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    originally_available_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
-    )
+    originally_available_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source_hash: Mapped[str] = mapped_column(String(64), default="")
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
@@ -205,9 +201,7 @@ class Collection(Base):
 class ProviderRecord(Base):
     __tablename__ = "provider_records"
     __table_args__ = (
-        UniqueConstraint(
-            "provider", "entity_type", "external_id", name="uq_provider_entity"
-        ),
+        UniqueConstraint("provider", "entity_type", "external_id", name="uq_provider_entity"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -223,9 +217,7 @@ class ProviderRecord(Base):
     http_status: Mapped[int] = mapped_column(Integer, default=200)
     payload_json: Mapped[str] = mapped_column(Text, default="{}")
     payload_hash: Mapped[str] = mapped_column(String(64), default="")
-    fetched_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
-    )
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -250,9 +242,7 @@ class Candidate(Base):
     poster_path: Mapped[str] = mapped_column(String(255), default="")
     original_language: Mapped[str] = mapped_column(String(16), default="")
     provider_payload_hash: Mapped[str] = mapped_column(String(64), default="")
-    first_seen_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
-    )
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
@@ -304,9 +294,7 @@ class Embedding(Base):
     dimensions: Mapped[int] = mapped_column(Integer)
     vector: Mapped[bytes] = mapped_column(LargeBinary)
     vector_norm: Mapped[float] = mapped_column(Float, default=1.0)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class RecommendationRun(Base):
@@ -317,9 +305,7 @@ class RecommendationRun(Base):
     provider: Mapped[str] = mapped_column(String(32), default="deterministic")
     model: Mapped[str] = mapped_column(String(128), default="")
     settings_json: Mapped[str] = mapped_column(Text, default="{}")
-    started_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
-    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[str] = mapped_column(Text, default="")
     recommendations: Mapped[list[Recommendation]] = relationship(
@@ -351,9 +337,7 @@ class Recommendation(Base):
     strengths_json: Mapped[str] = mapped_column(Text, default="[]")
     concerns_json: Mapped[str] = mapped_column(Text, default="[]")
     validated: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     run: Mapped[RecommendationRun] = relationship(back_populates="recommendations")
     candidate: Mapped[Candidate] = relationship()
     evidence: Mapped[list[RecommendationEvidence]] = relationship(
@@ -366,9 +350,7 @@ class Recommendation(Base):
 class RecommendationEvidence(Base):
     __tablename__ = "recommendation_evidence"
     __table_args__ = (
-        UniqueConstraint(
-            "recommendation_id", "library_item_id", name="uq_recommendation_evidence"
-        ),
+        UniqueConstraint("recommendation_id", "library_item_id", name="uq_recommendation_evidence"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -397,9 +379,7 @@ class UserFeedback(Base):
     action: Mapped[str] = mapped_column(String(40), index=True)
     rating: Mapped[float | None] = mapped_column(Float)
     reason: Mapped[str] = mapped_column(Text, default="")
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class SyncRun(Base):
@@ -413,9 +393,7 @@ class SyncRun(Base):
     rows_created: Mapped[int] = mapped_column(Integer, default=0)
     rows_updated: Mapped[int] = mapped_column(Integer, default=0)
     rows_unchanged: Mapped[int] = mapped_column(Integer, default=0)
-    started_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utcnow
-    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[str] = mapped_column(Text, default="")
 

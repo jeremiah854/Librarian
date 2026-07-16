@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from .db import session_scope, upgrade_database
@@ -63,7 +63,7 @@ def _cache_provider_record(
             external_id=external_id,
         )
         session.add(record)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     record.library_item_id = library_item_id
     record.candidate_id = candidate_id
     record.http_status = 200
@@ -136,9 +136,7 @@ def enrich_library_with_tmdb(
                     matches = client.find_by_imdb(item.imdb_id)
                     match = matches[0] if matches else None
                 if match is None:
-                    match = _best_search_match(
-                        item, client.search_movie(item.title, item.year)
-                    )
+                    match = _best_search_match(item, client.search_movie(item.title, item.year))
                 if match is None or not parse_int(match.get("id")):
                     stats.unmatched += 1
                     continue
@@ -208,9 +206,7 @@ def _candidate_details(payload: dict[str, Any]) -> dict[str, Any]:
         "tmdb_id": int(payload["id"]),
         "imdb_id": str(external.get("imdb_id") or "") or None,
         "title": str(payload.get("title") or payload.get("original_title") or ""),
-        "normalized_title": normalize_title(
-            payload.get("title") or payload.get("original_title")
-        ),
+        "normalized_title": normalize_title(payload.get("title") or payload.get("original_title")),
         "year": _year_from_date(payload.get("release_date")),
         "overview": str(payload.get("overview") or ""),
         "genres_json": json.dumps(
@@ -235,7 +231,7 @@ def _candidate_details(payload: dict[str, Any]) -> dict[str, Any]:
         "poster_path": str(payload.get("poster_path") or ""),
         "original_language": str(payload.get("original_language") or ""),
         "provider_payload_hash": stable_hash(payload),
-        "last_seen_at": datetime.now(timezone.utc),
+        "last_seen_at": datetime.now(UTC),
     }
 
 
@@ -282,9 +278,7 @@ def generate_tmdb_candidates(
             aggregate: dict[int, dict[str, Any]] = {}
             for seed in seeds:
                 assert seed.tmdb_id is not None
-                for source_type, rank, result in client.recommendation_sources(
-                    seed.tmdb_id, pages
-                ):
+                for source_type, rank, result in client.recommendation_sources(seed.tmdb_id, pages):
                     stats.raw_results += 1
                     tmdb_id = parse_int(result.get("id"))
                     if tmdb_id is None:
@@ -304,9 +298,9 @@ def generate_tmdb_candidates(
                     )
                     entry["score"] += score
                     entry["sources"].append((seed.id, source_type, rank, score))
-            ordered = sorted(
-                aggregate.items(), key=lambda value: value[1]["score"], reverse=True
-            )[:candidate_count]
+            ordered = sorted(aggregate.items(), key=lambda value: value[1]["score"], reverse=True)[
+                :candidate_count
+            ]
             chosen_ids = [tmdb_id for tmdb_id, _ in ordered]
             if chosen_ids:
                 session.execute(
@@ -319,9 +313,7 @@ def generate_tmdb_candidates(
             for tmdb_id, aggregate_entry in ordered:
                 details = client.movie_details(tmdb_id)
                 values = _candidate_details(details)
-                candidate = session.scalar(
-                    select(Candidate).where(Candidate.tmdb_id == tmdb_id)
-                )
+                candidate = session.scalar(select(Candidate).where(Candidate.tmdb_id == tmdb_id))
                 if candidate is None:
                     candidate = Candidate(**values)
                     session.add(candidate)

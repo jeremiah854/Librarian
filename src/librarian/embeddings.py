@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from .db import session_scope, upgrade_database
-from .models import Candidate, Credit, Embedding, LibraryItem
+from .models import Candidate, Embedding, LibraryItem
 from .providers.ollama import OllamaClient
 from .settings import Settings
 from .text import stable_hash
@@ -94,9 +94,7 @@ def generate_embeddings(
         raise RuntimeError("Embeddings are disabled")
     upgrade_database(settings)
     owns_client = client is None
-    client = client or OllamaClient(
-        settings.embedding_base_url, timeout=settings.llm_timeout
-    )
+    client = client or OllamaClient(settings.embedding_base_url, timeout=settings.llm_timeout)
     stats = EmbeddingStats()
     try:
         with session_scope(settings) as session:
@@ -146,9 +144,7 @@ def generate_embeddings(
             batch_size = max(1, settings.embedding_batch_size)
             for start in range(0, len(pending), batch_size):
                 batch = pending[start : start + batch_size]
-                vectors = client.embed(
-                    settings.embedding_model, [entry[2] for entry in batch]
-                )
+                vectors = client.embed(settings.embedding_model, [entry[2] for entry in batch])
                 for entry, values in zip(batch, vectors, strict=True):
                     entity_type, entity_id, _, content_hash, current = entry
                     packed, dimensions, norm = pack_vector(values)

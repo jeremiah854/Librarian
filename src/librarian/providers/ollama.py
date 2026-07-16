@@ -68,9 +68,7 @@ class OllamaClient:
         )
         vectors = payload.get("embeddings")
         if not isinstance(vectors, list) or len(vectors) != len(inputs):
-            raise OllamaError(
-                f"Expected {len(inputs)} embeddings, received {len(vectors or [])}"
-            )
+            raise OllamaError(f"Expected {len(inputs)} embeddings, received {len(vectors or [])}")
         return [[float(value) for value in vector] for vector in vectors]
 
     def chat_structured(

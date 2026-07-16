@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from importlib.resources import as_file, files
-from pathlib import Path
 from typing import Any
 
 from alembic import command
@@ -51,9 +50,7 @@ def create_db_engine(settings: Settings | None = None) -> Engine:
 
 
 def session_factory(settings: Settings | None = None) -> sessionmaker[Session]:
-    return sessionmaker(
-        bind=create_db_engine(settings), expire_on_commit=False, autoflush=False
-    )
+    return sessionmaker(bind=create_db_engine(settings), expire_on_commit=False, autoflush=False)
 
 
 @contextmanager
@@ -114,18 +111,10 @@ def database_summary(settings: Settings | None = None) -> dict[str, Any]:
         if "library_items" in summary["tables"]:
             with session_scope(settings) as session:
                 summary["counts"] = {
-                    "library_items": session.scalar(
-                        select(func.count()).select_from(LibraryItem)
-                    )
+                    "library_items": session.scalar(select(func.count()).select_from(LibraryItem))
                     or 0,
-                    "candidates": session.scalar(
-                        select(func.count()).select_from(Candidate)
-                    )
-                    or 0,
-                    "embeddings": session.scalar(
-                        select(func.count()).select_from(Embedding)
-                    )
-                    or 0,
+                    "candidates": session.scalar(select(func.count()).select_from(Candidate)) or 0,
+                    "embeddings": session.scalar(select(func.count()).select_from(Embedding)) or 0,
                     "recommendation_runs": session.scalar(
                         select(func.count()).select_from(RecommendationRun)
                     )

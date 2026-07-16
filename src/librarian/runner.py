@@ -4,6 +4,7 @@ import json
 import logging
 import subprocess
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from .db import database_summary, upgrade_database
@@ -55,16 +56,14 @@ def analyze_library(settings: Settings | None = None) -> int:
     )
 
 
-def import_database(
-    settings: Settings | None = None, input_dir: Path | None = None
-) -> int:
+def import_database(settings: Settings | None = None, input_dir: Path | None = None) -> int:
     settings = settings or Settings.from_env()
     input_dir = input_dir or settings.output_dir
     if not (input_dir / "movies.csv").exists():
         LOG.error("Cannot import: %s does not exist", input_dir / "movies.csv")
         return 2
     stats = import_export_directory(input_dir, settings)
-    LOG.info("SQL import: %s", json.dumps(vars(stats), default=str))
+    LOG.info("SQL import: %s", json.dumps(asdict(stats), default=str))
     return 0
 
 

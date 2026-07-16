@@ -88,9 +88,7 @@ def health() -> dict[str, object]:
         "output_writable": os.access(settings.output_dir, os.W_OK),
         "config_writable": os.access(settings.config_dir, os.W_OK),
         "legacy_report_exists": (settings.output_dir / "phase2_report.html").exists(),
-        "dynamic_report_exists": (
-            settings.output_dir / "recommendations_dynamic.html"
-        ).exists(),
+        "dynamic_report_exists": (settings.output_dir / "recommendations_dynamic.html").exists(),
         "database": database_summary(settings),
         "job": jobs.snapshot(),
     }
@@ -119,9 +117,7 @@ def api_recommendations(limit: int = 25) -> dict[str, object]:
 def api_feedback(request: FeedbackRequest) -> dict[str, object]:
     settings = Settings.from_env()
     with session_scope(settings) as session:
-        candidate = session.scalar(
-            select(Candidate).where(Candidate.id == request.candidate_id)
-        )
+        candidate = session.scalar(select(Candidate).where(Candidate.id == request.candidate_id))
         if candidate is None:
             raise HTTPException(status_code=404, detail="Candidate not found")
         feedback = UserFeedback(
@@ -175,7 +171,7 @@ def recommendations_report() -> FileResponse:
     return FileResponse(path, media_type="text/html")
 
 
-DASHBOARD = r'''<!doctype html>
+DASHBOARD = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plex Librarian</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#0f1115;color:#eceff4}
@@ -202,7 +198,7 @@ if(j.finished_at)text+=` · last ${j.operation}: exit ${j.exit_code} at ${j.fini
 const c=(d.database||{}).counts||{};document.getElementById('metrics').innerHTML=[['Library items',c.library_items||0],['Candidates',c.candidates||0],['Embeddings',c.embeddings||0],['Recommendations',c.recommendations||0]].map(x=>`<div class="metric"><strong>${x[1]}</strong><span class="muted">${x[0]}</span></div>`).join('');}catch(e){document.getElementById('status').textContent='Status unavailable: '+e;}}
 async function runJob(name){const r=await fetch('/api/jobs/'+name,{method:'POST'});if(!r.ok){const d=await r.json();alert(d.detail||'Could not start job');}await loadStatus();}
 setInterval(loadStatus,3000);setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleString(),1000);loadStatus();
-</script></body></html>'''
+</script></body></html>"""
 
 
 @app.get("/", response_class=HTMLResponse)
