@@ -52,6 +52,16 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
 class CSVLibraryImporter:
     def __init__(self, session: Session) -> None:
         self.session = session
+        existing_items = session.scalars(select(LibraryItem)).all()
+        self._items_by_plex: dict[tuple[str, str], LibraryItem] = {
+            (item.media_type, item.plex_rating_key): item
+            for item in existing_items
+            if item.plex_rating_key
+        }
+        self._items_by_title: dict[tuple[str, str, int | None, str], LibraryItem] = {
+            (item.media_type, item.normalized_title, item.year, item.library_name): item
+            for item in existing_items
+        }
         self._genres: dict[str, Genre] = {
             genre.name.casefold(): genre for genre in session.scalars(select(Genre)).all()
         }
@@ -87,25 +97,13 @@ class CSVLibraryImporter:
     def _find_item(self, media_type: str, row: dict[str, str]) -> LibraryItem | None:
         rating_key = str(row.get("rating_key") or "").strip()
         if rating_key:
-            item = self.session.scalar(
-                select(LibraryItem).where(
-                    LibraryItem.media_type == media_type,
-                    LibraryItem.plex_rating_key == rating_key,
-                )
-            )
+            item = self._items_by_plex.get((media_type, rating_key))
             if item is not None:
                 return item
         title = normalize_title(row.get("title"))
         year = parse_int(row.get("year"))
         library_name = str(row.get("library") or "")
-        return self.session.scalar(
-            select(LibraryItem).where(
-                LibraryItem.media_type == media_type,
-                LibraryItem.normalized_title == title,
-                LibraryItem.year == year,
-                LibraryItem.library_name == library_name,
-            )
-        )
+        return self._items_by_title.get((media_type, title, year, library_name))
 
     def _apply_common(
         self, item: LibraryItem, media_type: str, row: dict[str, str]
@@ -134,8 +132,10 @@ class CSVLibraryImporter:
         item.plex_guid = str(row.get("plex_guid") or "")
         item.genres = [self._genre(name) for name in split_pipe(row.get("genres"))]
 
-    def _replace_credits(self, item: LibraryItem, row: dict[str, str]) -> None:
-        if item.id is not None:
+    def _replace_credits(
+        self, item: LibraryItem, row: dict[str, str], *, existing: bool
+    ) -> None:
+        if existing:
             self.session.execute(delete(Credit).where(Credit.library_item_id == item.id))
         credits: list[Credit] = []
         role_fields = (("director", "directors"), ("writer", "writers"), ("actor", "actors"))
@@ -144,8 +144,10 @@ class CSVLibraryImporter:
                 credits.append(Credit(role=role, person_name=name, billing_order=order))
         item.credits = credits
 
-    def _replace_media(self, item: LibraryItem, row: dict[str, str]) -> None:
-        if item.id is not None:
+    def _replace_media(
+        self, item: LibraryItem, row: dict[str, str], *, existing: bool
+    ) -> None:
+        if existing:
             self.session.execute(
                 delete(MediaVariant).where(MediaVariant.library_item_id == item.id)
             )
@@ -202,13 +204,18 @@ class CSVLibraryImporter:
         item.source_hash = row_hash
         item.synced_at = datetime.now(timezone.utc)
         self.session.flush()
-        self._replace_credits(item, row)
+        self._replace_credits(item, row, existing=not created)
         if media_type == "movie":
-            self._replace_media(item, row)
+            self._replace_media(item, row, existing=not created)
         item.collections = [
             self._collection(item.library_name, title)
             for title in split_pipe(row.get("collections"))
         ]
+        if item.plex_rating_key:
+            self._items_by_plex[(media_type, item.plex_rating_key)] = item
+        self._items_by_title[(
+            media_type, item.normalized_title, item.year, item.library_name
+        )] = item
         return "created" if created else "updated"
 
     def import_collections(self, rows: list[dict[str, str]]) -> int:
