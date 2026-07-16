@@ -3,9 +3,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from dataclasses import asdict
 from pathlib import Path
 
 from . import __version__
+from .database_safety import (
+    BackupError,
+    DatabaseSafetyError,
+    UnsupportedDatabaseError,
+    backup_database,
+    integrity_check,
+)
 from .db import database_summary, upgrade_database
 from .embeddings import generate_embeddings
 from .embeddings import stats_to_json as embedding_stats_json
@@ -80,6 +88,8 @@ def build_parser() -> argparse.ArgumentParser:
     db_commands = db.add_subparsers(dest="db_command", required=True)
     db_commands.add_parser("upgrade", help="Apply all Alembic migrations.")
     db_commands.add_parser("status", help="Show database revision and counts.")
+    db_commands.add_parser("integrity-check", help="Check SQLite database integrity.")
+    db_commands.add_parser("backup", help="Create a safe online SQLite backup.")
 
     importer = commands.add_parser("import-sql", help="Import Phase 1 CSV files into SQLite.")
     importer.add_argument("--input", type=Path, default=None)
@@ -127,11 +137,37 @@ def main() -> int:
         return _doctor()
     if args.command == "db":
         if args.db_command == "upgrade":
-            upgrade_database(settings)
+            try:
+                upgrade_database(settings)
+            except UnsupportedDatabaseError as exc:
+                print(json.dumps({"ok": False, "error": str(exc)}))
+                return 2
+            except BackupError as exc:
+                print(json.dumps({"ok": False, "error": str(exc)}))
+                return 1
             print(json.dumps(database_summary(settings), indent=2, default=str))
             return 0
         if args.db_command == "status":
             print(json.dumps(database_summary(settings), indent=2, default=str))
+            return 0
+        if args.db_command == "integrity-check":
+            try:
+                result = integrity_check(settings)
+            except DatabaseSafetyError as exc:
+                print(json.dumps({"ok": False, "error": str(exc)}))
+                return 2
+            print(json.dumps(asdict(result), indent=2))
+            return 0 if result.ok else 1
+        if args.db_command == "backup":
+            try:
+                result = backup_database(settings)
+            except UnsupportedDatabaseError as exc:
+                print(json.dumps({"ok": False, "error": str(exc)}))
+                return 2
+            except BackupError as exc:
+                print(json.dumps({"ok": False, "error": str(exc)}))
+                return 1
+            print(json.dumps(asdict(result), indent=2))
             return 0
     if args.command == "import-sql":
         print(

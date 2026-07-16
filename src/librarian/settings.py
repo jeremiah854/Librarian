@@ -41,6 +41,7 @@ class Settings:
     plex_timeout: int
     output_dir: Path
     config_dir: Path
+    backup_dir: Path
     database_url: str
     host: str
     port: int
@@ -77,6 +78,7 @@ class Settings:
             plex_timeout=_int_env("PLEX_TIMEOUT", 60),
             output_dir=Path(os.getenv("OUTPUT_DIR", "/output")),
             config_dir=config_dir,
+            backup_dir=Path(os.getenv("BACKUP_DIR", str(config_dir / "backups"))),
             database_url=os.getenv("DATABASE_URL", f"sqlite:///{default_db}"),
             host=os.getenv("LIBRARIAN_HOST", "0.0.0.0"),
             port=_int_env("LIBRARIAN_PORT", 8787),

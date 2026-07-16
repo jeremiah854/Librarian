@@ -8,10 +8,12 @@ from typing import Any
 from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, create_engine, event, func, inspect, select
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session, sessionmaker
 
+from .database_safety import BackupResult, backup_database
 from .models import (
     Candidate,
     Embedding,
@@ -83,10 +85,30 @@ def _migration_config(settings: Settings) -> Config:
     return config
 
 
-def upgrade_database(settings: Settings | None = None, revision: str = "head") -> None:
+def _upgrade_is_pending(settings: Settings, revision: str) -> bool:
+    current = current_revision(settings)
+    scripts = ScriptDirectory.from_config(_migration_config(settings))
+    targets = (
+        set(scripts.get_heads())
+        if revision == "head"
+        else {scripts.get_revision(revision).revision}
+    )
+    return current not in targets
+
+
+def upgrade_database(
+    settings: Settings | None = None, revision: str = "head"
+) -> BackupResult | None:
     settings = settings or Settings.from_env()
     ensure_database_parent(settings)
+    path = settings.database_path
+    had_existing_database = path is not None and path.is_file() and path.stat().st_size > 0
+    pending = _upgrade_is_pending(settings, revision)
+    if not pending:
+        return None
+    backup = backup_database(settings) if had_existing_database else None
     command.upgrade(_migration_config(settings), revision)
+    return backup
 
 
 def current_revision(settings: Settings | None = None) -> str | None:
