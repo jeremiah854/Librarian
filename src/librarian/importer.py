@@ -147,7 +147,12 @@ def _import_rows(
                 values["year"],
                 values["library_name"],
             )
-            item = by_plex.get(plex_key) or by_title.get(title_key)
+            raw_rating_key = str(row.get("rating_key") or "").strip()
+            item = (
+                by_plex.get(plex_key)
+                if raw_rating_key
+                else by_title.get(title_key)
+            )
             if item is not None and item.source_hash == row_hash:
                 stats.rows_unchanged += 1
                 continue
