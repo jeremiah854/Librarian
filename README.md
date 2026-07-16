@@ -54,6 +54,7 @@ Plex API
 
 ```text
 /config/librarian.db                  SQLite database
+/config/backups/                      Online SQLite backups and metadata
 /output/movies.csv                    compatibility export
 /output/recommendations_dynamic.csv   latest dynamic recommendations
 /output/recommendations_dynamic.json  machine-readable result
@@ -109,6 +110,7 @@ application access token and the local model settings:
 
 ```dotenv
 DATABASE_URL=sqlite:////config/librarian.db
+BACKUP_DIR=/config/backups
 
 TMDB_ACCESS_TOKEN=replace_with_tmdb_bearer_token
 TMDB_LANGUAGE=en-US
@@ -162,13 +164,18 @@ nvidia-smi
 
 ## Upgrade from `1.0.0-dev.2`
 
-Back up the persistent data before changing code:
+Back up the database safely before changing code:
 
-```bash
-cd /docker/compose/librarian
-cp -a config "config.backup-$(date +%Y%m%d-%H%M%S)"
-cp -a output "output.backup-$(date +%Y%m%d-%H%M%S)"
+```text
+librarian db integrity-check
+librarian db backup
 ```
+
+Backups use SQLite's online backup API, are stored under `BACKUP_DIR`, and have
+JSON metadata containing the UTC creation time and Alembic schema revision.
+Pending Alembic upgrades automatically create and validate a backup first. If
+that backup fails, the migration is not run. Operators are responsible for
+backup retention and available storage.
 
 Fetch the new release bundle into the existing Git repository:
 
@@ -239,6 +246,8 @@ librarian serve
 librarian doctor
 librarian db upgrade
 librarian db status
+librarian db integrity-check
+librarian db backup
 librarian export
 librarian import-sql [--input PATH]
 librarian analyze
@@ -257,6 +266,7 @@ GET  /health
 GET  /api/status
 GET  /api/recommendations
 POST /api/feedback
+DELETE /api/feedback/{candidate_id}
 POST /api/jobs/export
 POST /api/jobs/import
 POST /api/jobs/refresh
@@ -267,6 +277,7 @@ POST /api/jobs/recommend
 POST /api/jobs/intelligence
 GET  /report
 GET  /recommendations-report
+GET  /recommendations
 ```
 
 Feedback actions currently stored by the API include:
@@ -278,6 +289,14 @@ more_like_this, less_like_this, wrong_match
 
 Negative feedback is already used to suppress candidates. More detailed
 preference learning will be layered on top of this history.
+
+The recommendation review dashboard reads the latest completed recommendation
+run directly from SQLite. It displays persisted scores, explanations, verified
+owned-title evidence, candidate-source provenance, and the current feedback
+state without contacting Plex, TMDb, Ollama, or another provider. Feedback is
+idempotent: one action is active per candidate, selecting another action
+replaces it, and `DELETE /api/feedback/{candidate_id}` removes the current state
+while retaining inactive history.
 
 ## Recommendation guardrails
 

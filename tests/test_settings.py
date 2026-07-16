@@ -25,3 +25,10 @@ def test_export_validation_reports_missing_values(monkeypatch) -> None:
         "PLEX_URL is not configured",
         "PLEX_TOKEN is not configured",
     ]
+
+
+def test_backup_directory_defaults_under_config(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.delenv("BACKUP_DIR", raising=False)
+
+    assert Settings.from_env().backup_dir == tmp_path / "config" / "backups"

@@ -16,6 +16,7 @@ def configured_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Sett
     monkeypatch.setenv("CONFIG_DIR", str(config))
     monkeypatch.setenv("OUTPUT_DIR", str(output))
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{config / 'librarian.db'}")
+    monkeypatch.setenv("BACKUP_DIR", str(tmp_path / "backups"))
     monkeypatch.setenv("PLEX_URL", "http://plex:32400")
     monkeypatch.setenv("PLEX_TOKEN", "plex-token")
     monkeypatch.setenv("TMDB_ACCESS_TOKEN", "tmdb-token")
