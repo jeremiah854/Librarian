@@ -6,7 +6,7 @@ Validation performed on July 16, 2026.
 
 ```text
 Ruff:  clean
-Pytest: 11 passed
+Pytest: 12 passed
 Python compileall: clean
 ```
 
@@ -16,6 +16,8 @@ Coverage includes:
 - idempotent CSV import;
 - preservation of separate Plex editions;
 - TMDb endpoint and ownership-exclusion behavior;
+- exclusion of alternate TMDb records that resolve to an owned IMDb title;
+- replacement of stale candidate-source evidence between provider runs;
 - external rating provenance;
 - Ollama embeddings and structured JSON parsing;
 - float32 vector persistence;
@@ -35,7 +37,8 @@ Genre links:       12,183
 Collection links:       1
 SQLite revision:     0002
 Database size:      ~33 MB before provider/embedding data
-Observed import:    10.18 seconds in the validation container
+Observed import:     9.05 seconds in the validation container
+Repeat import:       1.55 seconds; 3,121 rows unchanged
 ```
 
 A repeat import is covered by automated tests and leaves unchanged items intact.

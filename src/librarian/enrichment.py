@@ -323,6 +323,9 @@ def generate_tmdb_candidates(
         with session_scope(settings) as session:
             seeds = select_seed_items(session, seed_count)
             stats.seeds = len(seeds)
+            owned_movies = session.scalars(
+                select(LibraryItem).where(LibraryItem.media_type == "movie")
+            ).all()
             owned_tmdb = {
                 int(value)
                 for value in session.scalars(
@@ -331,11 +334,9 @@ def generate_tmdb_candidates(
                 if value is not None
             }
             owned_title_year = {
-                (item.normalized_title, item.year)
-                for item in session.scalars(
-                    select(LibraryItem).where(LibraryItem.media_type == "movie")
-                ).all()
+                (item.normalized_title, item.year) for item in owned_movies
             }
+            owned_imdb = {item.imdb_id for item in owned_movies if item.imdb_id}
             aggregate: dict[int, dict[str, Any]] = {}
             for seed in seeds:
                 assert seed.tmdb_id is not None
@@ -359,21 +360,24 @@ def generate_tmdb_candidates(
                     )
                     entry["score"] += score
                     entry["sources"].append((seed.id, source_type, rank, score))
-            ordered = sorted(aggregate.items(), key=lambda value: value[1]["score"], reverse=True)[
-                :candidate_count
-            ]
-            chosen_ids = [tmdb_id for tmdb_id, _ in ordered]
-            if chosen_ids:
-                session.execute(
-                    delete(CandidateSource).where(
-                        CandidateSource.candidate_id.in_(
-                            select(Candidate.id).where(Candidate.tmdb_id.in_(chosen_ids))
-                        )
-                    )
-                )
+            ordered = sorted(aggregate.items(), key=lambda value: value[1]["score"], reverse=True)
+            # Candidate rows are retained as a provider cache/history, but source rows
+            # represent the current recommendation-generation pass. Clearing them here
+            # prevents stale candidates from remaining eligible after seeds or provider
+            # results change. The surrounding transaction restores the previous state if
+            # provider retrieval fails partway through the refresh.
+            session.execute(delete(CandidateSource))
             for tmdb_id, aggregate_entry in ordered:
+                if stats.candidates_saved >= candidate_count:
+                    break
                 details = client.movie_details(tmdb_id)
                 values = _candidate_details(details)
+                if (
+                    (values["imdb_id"] and values["imdb_id"] in owned_imdb)
+                    or (values["normalized_title"], values["year"]) in owned_title_year
+                ):
+                    stats.excluded_owned += 1
+                    continue
                 candidate = session.scalar(select(Candidate).where(Candidate.tmdb_id == tmdb_id))
                 if candidate is None:
                     candidate = Candidate(**values)
@@ -382,6 +386,9 @@ def generate_tmdb_candidates(
                     for key, value in values.items():
                         setattr(candidate, key, value)
                 session.flush()
+                session.execute(
+                    delete(CandidateSource).where(CandidateSource.candidate_id == candidate.id)
+                )
                 _cache_provider_record(
                     session,
                     provider="tmdb",

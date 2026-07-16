@@ -37,8 +37,32 @@ class FakeTMDbClient:
                 "release_date": "1987-01-01",
             },
         )
+        yield (
+            "tmdb_recommendation",
+            3,
+            {
+                "id": 3,
+                "title": "Alternate Edition",
+                "release_date": "1987-06-01",
+            },
+        )
 
     def movie_details(self, movie_id: int):
+        if movie_id == 3:
+            return {
+                "id": 3,
+                "title": "Alternate Edition",
+                "release_date": "1987-06-01",
+                "overview": "A duplicate under another TMDb record.",
+                "genres": [{"name": "Science Fiction"}],
+                "keywords": {"keywords": []},
+                "credits": {"crew": [], "cast": []},
+                "external_ids": {"imdb_id": "tt-owned"},
+                "vote_average": 7.0,
+                "vote_count": 100,
+                "popularity": 3.0,
+                "original_language": "en",
+            }
         assert movie_id == 2
         return {
             "id": 2,
@@ -59,6 +83,37 @@ class FakeTMDbClient:
         }
 
 
+class ReplacementTMDbClient:
+    def recommendation_sources(self, movie_id: int, pages: int = 1):
+        assert movie_id == 1
+        yield (
+            "tmdb_recommendation",
+            1,
+            {
+                "id": 4,
+                "title": "Replacement Candidate",
+                "release_date": "1990-01-01",
+            },
+        )
+
+    def movie_details(self, movie_id: int):
+        assert movie_id == 4
+        return {
+            "id": 4,
+            "title": "Replacement Candidate",
+            "release_date": "1990-01-01",
+            "overview": "The current provider result.",
+            "genres": [{"name": "Action"}],
+            "keywords": {"keywords": []},
+            "credits": {"crew": [], "cast": []},
+            "external_ids": {"imdb_id": "tt0000004"},
+            "vote_average": 7.1,
+            "vote_count": 500,
+            "popularity": 5.0,
+            "original_language": "en",
+        }
+
+
 def test_candidate_generation_excludes_owned_and_stores_rating(configured_settings) -> None:
     upgrade_database(configured_settings)
     with session_scope(configured_settings) as session:
@@ -71,6 +126,7 @@ def test_candidate_generation_excludes_owned_and_stores_rating(configured_settin
                 normalized_title="owned seed",
                 year=1987,
                 tmdb_id=1,
+                imdb_id="tt-owned",
                 critic_rating=8.0,
             )
         )
@@ -82,7 +138,7 @@ def test_candidate_generation_excludes_owned_and_stores_rating(configured_settin
         client=FakeTMDbClient(),
     )
     assert stats.candidates_saved == 1
-    assert stats.excluded_owned == 1
+    assert stats.excluded_owned == 2
     assert stats.sources_saved == 2
 
     with session_scope(configured_settings) as session:
@@ -94,3 +150,42 @@ def test_candidate_generation_excludes_owned_and_stores_rating(configured_settin
         assert rating is not None
         assert rating.provider == "tmdb"
         assert rating.normalized_score == 0.75
+
+
+def test_candidate_generation_replaces_current_source_set(configured_settings) -> None:
+    upgrade_database(configured_settings)
+    with session_scope(configured_settings) as session:
+        session.add(
+            LibraryItem(
+                media_type="movie",
+                library_name="Movies",
+                plex_rating_key="seed",
+                title="Owned Seed",
+                normalized_title="owned seed",
+                year=1987,
+                tmdb_id=1,
+                imdb_id="tt-owned",
+                critic_rating=8.0,
+            )
+        )
+
+    generate_tmdb_candidates(
+        configured_settings,
+        seed_count=1,
+        candidate_count=10,
+        client=FakeTMDbClient(),
+    )
+    generate_tmdb_candidates(
+        configured_settings,
+        seed_count=1,
+        candidate_count=10,
+        client=ReplacementTMDbClient(),
+    )
+
+    with session_scope(configured_settings) as session:
+        assert session.scalar(select(func.count()).select_from(Candidate)) == 2
+        sources = session.scalars(select(CandidateSource)).all()
+        assert len(sources) == 1
+        active_candidate = session.get(Candidate, sources[0].candidate_id)
+        assert active_candidate is not None
+        assert active_candidate.title == "Replacement Candidate"

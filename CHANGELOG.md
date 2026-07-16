@@ -9,13 +9,18 @@
 - Preserved distinct Plex editions with the same title and year.
 - Added TMDb ID matching, metadata caching, external rating provenance, and
   dynamic recommendation/similar candidate aggregation.
+- Added layered ownership checks using TMDb ID, IMDb ID, and normalized
+  title/year, including alternate-provider-record detection.
+- Kept historical candidate metadata while limiting recommendation eligibility
+  to source evidence from the latest candidate-generation pass.
 - Added persistent EmbeddingGemma vectors and incremental content hashing.
 - Added deterministic scoring plus JSON-schema-constrained local Llama reranking.
 - Added validated “because you own” evidence and deterministic fallback.
 - Added recommendation history, feedback storage, dynamic JSON/CSV/HTML reports,
   dashboard jobs, and recommendation APIs.
 - Added Ollama GPU service definitions for standalone and ARR overlay deployment.
-- Expanded tests to cover database, imports, providers, embeddings, and LLM output.
+- Expanded the 12-test suite to cover database, imports, providers, embeddings,
+  candidate refresh behavior, and LLM output.
 
 ## 1.0.0-dev.2 — 2026-07-15
 

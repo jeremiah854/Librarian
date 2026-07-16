@@ -249,7 +249,10 @@ def run_recommendations(
     try:
         with session_scope(settings) as session:
             candidates = session.scalars(
-                select(Candidate).options(selectinload(Candidate.sources)).order_by(Candidate.id)
+                select(Candidate)
+                .options(selectinload(Candidate.sources))
+                .where(Candidate.sources.any())
+                .order_by(Candidate.id)
             ).all()
             excluded_candidate_ids = {
                 value
