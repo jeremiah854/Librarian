@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlalchemy import (
     Boolean,
+    Column,
     DateTime,
     Float,
     ForeignKey,
@@ -30,12 +31,12 @@ class Base(DeclarativeBase):
 library_item_genres = Table(
     "library_item_genres",
     Base.metadata,
-    mapped_column(
+    Column(
         "library_item_id",
         ForeignKey("library_items.id", ondelete="CASCADE"),
         primary_key=True,
     ),
-    mapped_column(
+    Column(
         "genre_id",
         ForeignKey("genres.id", ondelete="CASCADE"),
         primary_key=True,
@@ -46,12 +47,12 @@ library_item_genres = Table(
 collection_items = Table(
     "collection_items",
     Base.metadata,
-    mapped_column(
+    Column(
         "collection_id",
         ForeignKey("collections.id", ondelete="CASCADE"),
         primary_key=True,
     ),
-    mapped_column(
+    Column(
         "library_item_id",
         ForeignKey("library_items.id", ondelete="CASCADE"),
         primary_key=True,
