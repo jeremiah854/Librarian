@@ -1,0 +1,523 @@
+{
+  "generated_by": "Librarian 0.2.0",
+  "movie_count": 2714,
+  "dimensions": [
+    {
+      "dimension": "Blockbuster Adventure",
+      "score": 84
+    },
+    {
+      "dimension": "Disaster and Survival",
+      "score": 82
+    },
+    {
+      "dimension": "Fantasy Worlds",
+      "score": 69
+    },
+    {
+      "dimension": "Crime and Heist",
+      "score": 63
+    },
+    {
+      "dimension": "Xennial Nostalgia",
+      "score": 61
+    },
+    {
+      "dimension": "Science-Fiction Imagination",
+      "score": 60
+    },
+    {
+      "dimension": "Family Rewatchability",
+      "score": 55
+    },
+    {
+      "dimension": "Practical-Effects Era",
+      "score": 54
+    },
+    {
+      "dimension": "Cult and Offbeat Cinema",
+      "score": 39
+    }
+  ],
+  "top_genres": [
+    [
+      "Drama",
+      1134
+    ],
+    [
+      "Action",
+      1118
+    ],
+    [
+      "Comedy",
+      1093
+    ],
+    [
+      "Adventure",
+      1050
+    ],
+    [
+      "Thriller",
+      957
+    ],
+    [
+      "Science Fiction",
+      700
+    ],
+    [
+      "Fantasy",
+      653
+    ],
+    [
+      "Crime",
+      534
+    ],
+    [
+      "Family",
+      480
+    ],
+    [
+      "Romance",
+      405
+    ],
+    [
+      "Mystery",
+      367
+    ],
+    [
+      "Animation",
+      344
+    ],
+    [
+      "Horror",
+      337
+    ],
+    [
+      "Musical",
+      194
+    ],
+    [
+      "History",
+      160
+    ],
+    [
+      "Biography",
+      126
+    ],
+    [
+      "Music",
+      118
+    ],
+    [
+      "War",
+      115
+    ],
+    [
+      "Documentary",
+      74
+    ],
+    [
+      "Sport",
+      58
+    ],
+    [
+      "Western",
+      40
+    ],
+    [
+      "Suspense",
+      37
+    ],
+    [
+      "Anime",
+      27
+    ],
+    [
+      "TV Movie",
+      24
+    ],
+    [
+      "Children",
+      17
+    ]
+  ],
+  "top_decades": [
+    [
+      "2010s",
+      790
+    ],
+    [
+      "2000s",
+      589
+    ],
+    [
+      "2020s",
+      398
+    ],
+    [
+      "1990s",
+      375
+    ],
+    [
+      "1980s",
+      245
+    ],
+    [
+      "1970s",
+      128
+    ],
+    [
+      "1960s",
+      68
+    ],
+    [
+      "1950s",
+      44
+    ],
+    [
+      "1940s",
+      33
+    ],
+    [
+      "1930s",
+      22
+    ],
+    [
+      "Unknown",
+      13
+    ],
+    [
+      "1920s",
+      9
+    ]
+  ],
+  "top_directors": [
+    [
+      "Steven Spielberg",
+      23
+    ],
+    [
+      "David Lynch",
+      17
+    ],
+    [
+      "Tim Burton",
+      15
+    ],
+    [
+      "Robert Altman",
+      12
+    ],
+    [
+      "Guy Ritchie",
+      12
+    ],
+    [
+      "Michael Bay",
+      11
+    ],
+    [
+      "Ridley Scott",
+      11
+    ],
+    [
+      "Ron Howard",
+      11
+    ],
+    [
+      "Martin Scorsese",
+      11
+    ],
+    [
+      "Roland Emmerich",
+      10
+    ],
+    [
+      "Hamilton Luske",
+      10
+    ],
+    [
+      "Wilfred Jackson",
+      10
+    ],
+    [
+      "Sam Raimi",
+      10
+    ],
+    [
+      "Christopher Nolan",
+      10
+    ],
+    [
+      "Chris Columbus",
+      10
+    ],
+    [
+      "Kevin Smith",
+      10
+    ],
+    [
+      "Todd Phillips",
+      10
+    ],
+    [
+      "Richard Donner",
+      10
+    ],
+    [
+      "James Cameron",
+      9
+    ],
+    [
+      "Shawn Levy",
+      9
+    ],
+    [
+      "Clyde Geronimi",
+      9
+    ],
+    [
+      "Wim Wenders",
+      9
+    ],
+    [
+      "Francis Ford Coppola",
+      9
+    ],
+    [
+      "Bryan Singer",
+      9
+    ],
+    [
+      "Terrence Malick",
+      9
+    ],
+    [
+      "Guillermo del Toro",
+      9
+    ],
+    [
+      "Mel Brooks",
+      9
+    ],
+    [
+      "Blake Edwards",
+      9
+    ],
+    [
+      "Peter Farrelly",
+      9
+    ],
+    [
+      "Charles Grosvenor",
+      9
+    ],
+    [
+      "Stanley Kubrick",
+      8
+    ],
+    [
+      "Jack Kinney",
+      8
+    ],
+    [
+      "Werner Herzog",
+      8
+    ],
+    [
+      "David Fincher",
+      8
+    ],
+    [
+      "Ishir\u014d Honda",
+      8
+    ],
+    [
+      "Doug Liman",
+      8
+    ],
+    [
+      "Adam McKay",
+      8
+    ],
+    [
+      "James Wan",
+      8
+    ],
+    [
+      "John Landis",
+      8
+    ],
+    [
+      "Jon Favreau",
+      8
+    ]
+  ],
+  "top_actors": [
+    [
+      "Frank Welker",
+      65
+    ],
+    [
+      "Samuel L. Jackson",
+      44
+    ],
+    [
+      "Stan Lee",
+      38
+    ],
+    [
+      "Bruce Willis",
+      34
+    ],
+    [
+      "Jim Cummings",
+      34
+    ],
+    [
+      "Morgan Freeman",
+      33
+    ],
+    [
+      "Fred Tatasciore",
+      33
+    ],
+    [
+      "Mickie McGowan",
+      33
+    ],
+    [
+      "Nicolas Cage",
+      33
+    ],
+    [
+      "Liam Neeson",
+      32
+    ],
+    [
+      "Matt Damon",
+      32
+    ],
+    [
+      "Jess Harnell",
+      32
+    ],
+    [
+      "Dwayne Johnson",
+      32
+    ],
+    [
+      "Bob Bergen",
+      32
+    ],
+    [
+      "Johnny Depp",
+      31
+    ],
+    [
+      "Bill Hader",
+      31
+    ],
+    [
+      "Steve Buscemi",
+      31
+    ],
+    [
+      "Michael Papajohn",
+      31
+    ],
+    [
+      "Tom Cruise",
+      31
+    ],
+    [
+      "Willem Dafoe",
+      31
+    ],
+    [
+      "Jeff Bennett",
+      31
+    ],
+    [
+      "Tom Hanks",
+      30
+    ],
+    [
+      "Seth Rogen",
+      29
+    ],
+    [
+      "Ryan Reynolds",
+      29
+    ],
+    [
+      "Laurence Fishburne",
+      29
+    ],
+    [
+      "Keanu Reeves",
+      29
+    ],
+    [
+      "Jack Angel",
+      28
+    ],
+    [
+      "Sherry Lynn",
+      28
+    ],
+    [
+      "Will Ferrell",
+      28
+    ],
+    [
+      "Chris Evans",
+      28
+    ],
+    [
+      "Scarlett Johansson",
+      28
+    ],
+    [
+      "Laraine Newman",
+      28
+    ],
+    [
+      "John Ratzenberger",
+      28
+    ],
+    [
+      "John Goodman",
+      27
+    ],
+    [
+      "Robert De Niro",
+      27
+    ],
+    [
+      "Bill Farmer",
+      27
+    ],
+    [
+      "Stephen Root",
+      27
+    ],
+    [
+      "Robin Williams",
+      26
+    ],
+    [
+      "Alan Tudyk",
+      26
+    ],
+    [
+      "J.K. Simmons",
+      26
+    ]
+  ],
+  "methodology": {
+    "recommendations": "Bundled seed catalog scored by genre, decade, and special-interest affinity; owned titles removed.",
+    "franchises": "Curated franchise definitions matched by normalized title and year.",
+    "limitations": "No external metadata is used. Plex watch history may be incomplete after migration."
+  }
+}
