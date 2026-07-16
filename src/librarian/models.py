@@ -297,6 +297,32 @@ class Embedding(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class ExternalRating(Base):
+    __tablename__ = "external_ratings"
+    __table_args__ = (
+        UniqueConstraint(
+            "entity_type",
+            "entity_id",
+            "provider",
+            "rating_type",
+            name="uq_external_rating_entity_provider",
+        ),
+        Index("ix_external_rating_lookup", "entity_type", "entity_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(32), index=True)
+    entity_id: Mapped[int] = mapped_column(Integer, index=True)
+    provider: Mapped[str] = mapped_column(String(40), index=True)
+    rating_type: Mapped[str] = mapped_column(String(40), index=True)
+    score: Mapped[float] = mapped_column(Float)
+    scale: Mapped[float] = mapped_column(Float, default=10.0)
+    normalized_score: Mapped[float] = mapped_column(Float, index=True)
+    vote_count: Mapped[int | None] = mapped_column(Integer)
+    source_label: Mapped[str] = mapped_column(String(120), default="")
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class RecommendationRun(Base):
     __tablename__ = "recommendation_runs"
 
@@ -408,6 +434,7 @@ MODEL_TYPES: tuple[type[Any], ...] = (
     Candidate,
     CandidateSource,
     Embedding,
+    ExternalRating,
     RecommendationRun,
     Recommendation,
     RecommendationEvidence,

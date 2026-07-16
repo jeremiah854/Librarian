@@ -12,7 +12,14 @@ from sqlalchemy import Engine, create_engine, event, func, inspect, select
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session, sessionmaker
 
-from .models import Candidate, Embedding, LibraryItem, Recommendation, RecommendationRun
+from .models import (
+    Candidate,
+    Embedding,
+    ExternalRating,
+    LibraryItem,
+    Recommendation,
+    RecommendationRun,
+)
 from .settings import Settings
 
 
@@ -115,6 +122,10 @@ def database_summary(settings: Settings | None = None) -> dict[str, Any]:
                     or 0,
                     "candidates": session.scalar(select(func.count()).select_from(Candidate)) or 0,
                     "embeddings": session.scalar(select(func.count()).select_from(Embedding)) or 0,
+                    "external_ratings": session.scalar(
+                        select(func.count()).select_from(ExternalRating)
+                    )
+                    or 0,
                     "recommendation_runs": session.scalar(
                         select(func.count()).select_from(RecommendationRun)
                     )

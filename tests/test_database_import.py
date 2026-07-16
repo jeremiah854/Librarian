@@ -82,7 +82,7 @@ def test_csv_import_is_fast_idempotent_and_preserves_editions(
     first = import_export_directory(export_dir, configured_settings)
     assert first.rows_created == 2
     assert first.rows_updated == 0
-    assert current_revision(configured_settings) == "0001"
+    assert current_revision(configured_settings) == "0002"
 
     with session_scope(configured_settings) as session:
         assert session.scalar(select(func.count()).select_from(LibraryItem)) == 2

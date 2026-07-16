@@ -10,7 +10,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
 from .db import session_scope, upgrade_database
-from .models import Candidate, CandidateSource, LibraryItem, ProviderRecord
+from .models import (
+    Candidate,
+    CandidateSource,
+    ExternalRating,
+    LibraryItem,
+    ProviderRecord,
+)
 from .providers.tmdb import TMDbClient
 from .settings import Settings
 from .text import normalize_title, parse_int, stable_hash
@@ -72,6 +78,49 @@ def _cache_provider_record(
     record.fetched_at = now
     record.expires_at = now + timedelta(days=cache_days)
     return record
+
+
+def _upsert_external_rating(
+    session: Session,
+    *,
+    entity_type: str,
+    entity_id: int,
+    provider: str,
+    rating_type: str,
+    score: float,
+    scale: float,
+    vote_count: int | None,
+    source_label: str,
+) -> ExternalRating:
+    rating = session.scalar(
+        select(ExternalRating).where(
+            ExternalRating.entity_type == entity_type,
+            ExternalRating.entity_id == entity_id,
+            ExternalRating.provider == provider,
+            ExternalRating.rating_type == rating_type,
+        )
+    )
+    if rating is None:
+        rating = ExternalRating(
+            entity_type=entity_type,
+            entity_id=entity_id,
+            provider=provider,
+            rating_type=rating_type,
+            score=score,
+            scale=scale,
+            normalized_score=score / scale if scale else 0.0,
+            vote_count=vote_count,
+            source_label=source_label,
+        )
+        session.add(rating)
+    else:
+        rating.score = score
+        rating.scale = scale
+        rating.normalized_score = score / scale if scale else 0.0
+        rating.vote_count = vote_count
+        rating.source_label = source_label
+        rating.fetched_at = datetime.now(UTC)
+    return rating
 
 
 def _best_search_match(item: LibraryItem, results: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -154,6 +203,18 @@ def enrich_library_with_tmdb(
                     cache_days=settings.provider_cache_days,
                     library_item_id=item.id,
                 )
+                if details.get("vote_average") is not None:
+                    _upsert_external_rating(
+                        session,
+                        entity_type="library_item",
+                        entity_id=item.id,
+                        provider="tmdb",
+                        rating_type="user",
+                        score=float(details.get("vote_average") or 0.0),
+                        scale=10.0,
+                        vote_count=int(details.get("vote_count") or 0),
+                        source_label="TMDb user rating",
+                    )
                 stats.matched += 1
                 stats.details_cached += 1
                 if stats.examined % 25 == 0:
@@ -330,6 +391,18 @@ def generate_tmdb_candidates(
                     cache_days=settings.provider_cache_days,
                     candidate_id=candidate.id,
                 )
+                if details.get("vote_average") is not None:
+                    _upsert_external_rating(
+                        session,
+                        entity_type="candidate",
+                        entity_id=candidate.id,
+                        provider="tmdb",
+                        rating_type="user",
+                        score=float(details.get("vote_average") or 0.0),
+                        scale=10.0,
+                        vote_count=int(details.get("vote_count") or 0),
+                        source_label="TMDb user rating",
+                    )
                 for seed_id, source_type, rank, source_score in aggregate_entry["sources"]:
                     session.add(
                         CandidateSource(
