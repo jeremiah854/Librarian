@@ -403,7 +403,13 @@ def generate_tmdb_candidates(
                         vote_count=int(details.get("vote_count") or 0),
                         source_label="TMDb user rating",
                     )
+                source_map: dict[tuple[int, str], tuple[int, float]] = {}
                 for seed_id, source_type, rank, source_score in aggregate_entry["sources"]:
+                    key = (seed_id, source_type)
+                    previous = source_map.get(key)
+                    if previous is None or rank < previous[0]:
+                        source_map[key] = (rank, source_score)
+                for (seed_id, source_type), (rank, source_score) in source_map.items():
                     session.add(
                         CandidateSource(
                             candidate_id=candidate.id,
