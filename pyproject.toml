@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plex-librarian"
-version = "1.0.0.dev2"
-description = "Plex collection intelligence, recommendations, and library-health reporting."
+version = "1.1.0.dev1"
+description = "Plex collection intelligence with SQLite, external metadata, embeddings, and local-LLM recommendations."
 readme = "README.md"
 requires-python = ">=3.12"
 license = {text = "MIT"}
@@ -15,11 +15,14 @@ dependencies = [
   "python-dotenv>=1.0,<2",
   "fastapi>=0.115,<1",
   "uvicorn[standard]>=0.34,<1",
+  "SQLAlchemy>=2.0,<2.2",
+  "alembic>=1.15,<2",
+  "httpx>=0.28,<1",
+  "numpy>=2.0,<3",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "httpx>=0.28,<1",
   "pytest>=8,<9",
   "ruff>=0.11,<1",
 ]
@@ -29,6 +32,13 @@ librarian = "librarian.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+librarian = [
+  "migrations/*.py",
+  "migrations/*.mako",
+  "migrations/versions/*.py",
+]
 
 [tool.ruff]
 line-length = 100
