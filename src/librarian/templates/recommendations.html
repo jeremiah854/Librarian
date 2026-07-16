@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recommendation Review · Plex Librarian</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/recommendations.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <a href="/" class="back-link">← Plex Librarian</a>
+      <h1>Recommendation Review</h1>
+      {% if review.run %}
+        <p>Latest completed run <strong>#{{ review.run.id }}</strong>{% if review.run.completed_at %}, completed {{ review.run.completed_at }}{% endif %}</p>
+      {% else %}
+        <p>Review and classify persisted recommendations.</p>
+      {% endif %}
+    </div>
+  </header>
+
+  <main>
+    {% if not review.run %}
+      <section class="empty-state" aria-labelledby="no-run-heading">
+        <h2 id="no-run-heading">No completed recommendation run</h2>
+        <p>Build recommendations first, then return here to review them.</p>
+      </section>
+    {% else %}
+      <nav class="filters" aria-label="Recommendation filters">
+        {% for filter_name in filters %}
+          <a href="/recommendations?filter={{ filter_name }}"
+             {% if current_filter == filter_name %}aria-current="page"{% endif %}>
+            {{ filter_labels[filter_name] }}
+            <span aria-label="{{ review.counts[filter_name] }} recommendations">{{ review.counts[filter_name] }}</span>
+          </a>
+        {% endfor %}
+      </nav>
+
+      {% if not review.recommendations %}
+        <section class="empty-state" aria-labelledby="no-recommendations-heading">
+          <h2 id="no-recommendations-heading">No recommendations in this view</h2>
+          <p>The latest completed run has no recommendations matching this filter.</p>
+        </section>
+      {% endif %}
+
+      <div class="recommendation-list">
+        {% for recommendation in review.recommendations %}
+          <article class="recommendation" id="candidate-{{ recommendation.candidate_id }}">
+            <header class="recommendation-header">
+              <div>
+                <p class="eyebrow">Run #{{ recommendation.run_id }} · Recommendation #{{ recommendation.id }}</p>
+                <h2>{{ recommendation.title }}{% if recommendation.year %} <span>({{ recommendation.year }})</span>{% endif %}</h2>
+                <p class="confidence">Confidence: {{ recommendation.confidence or 'Not available' }}</p>
+              </div>
+              <div class="final-score" aria-label="Final score {{ '%.1f'|format(recommendation.final_score) }}">
+                {{ '%.1f'|format(recommendation.final_score) }}
+                <span>Final score</span>
+              </div>
+            </header>
+
+            <dl class="scores">
+              <div><dt>Deterministic</dt><dd>{{ '%.1f'|format(recommendation.deterministic_score) }}</dd></div>
+              <div><dt>LLM</dt><dd>{% if recommendation.llm_score is not none %}{{ '%.1f'|format(recommendation.llm_score) }}{% else %}Not available{% endif %}</dd></div>
+            </dl>
+
+            {% if recommendation.explanation %}
+              <section><h3>Explanation</h3><p class="preserve-text">{{ recommendation.explanation }}</p></section>
+            {% endif %}
+
+            <section>
+              <h3>Verified because you own evidence</h3>
+              {% if recommendation.evidence %}
+                <ul>
+                  {% for evidence in recommendation.evidence %}
+                    <li>
+                      <strong>{{ evidence.title }}{% if evidence.year %} ({{ evidence.year }}){% endif %}</strong>
+                      <span>Similarity {{ '%.3f'|format(evidence.similarity) }}</span>
+                      {% if evidence.reason %}<p class="preserve-text">{{ evidence.reason }}</p>{% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}<p class="muted">No verified evidence was stored.</p>{% endif %}
+            </section>
+
+            <section>
+              <h3>Candidate-source provenance</h3>
+              {% if recommendation.provenance %}
+                <ul>
+                  {% for source in recommendation.provenance %}
+                    <li>
+                      <strong>{{ source.source_type.replace('_', ' ') }}</strong> from
+                      {{ source.seed_title }}{% if source.seed_year %} ({{ source.seed_year }}){% endif %};
+                      rank {{ source.source_rank }}, score {{ '%.3f'|format(source.source_score) }}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}<p class="muted">No candidate-source provenance is currently available.</p>{% endif %}
+            </section>
+
+            <section class="feedback-section" aria-labelledby="feedback-heading-{{ recommendation.candidate_id }}">
+              <h3 id="feedback-heading-{{ recommendation.candidate_id }}">Your feedback</h3>
+              <p class="current-feedback" aria-live="polite">
+                Current state: <strong>{{ feedback_labels.get(recommendation.feedback_action, 'Unreviewed') }}</strong>
+              </p>
+              <div class="feedback-controls">
+                {% for action in feedback_actions %}
+                  <form method="post" action="/recommendations/feedback/{{ recommendation.candidate_id }}/action/{{ action }}">
+                    <button type="submit"
+                            {% if recommendation.feedback_action == action %}aria-pressed="true" class="selected"{% else %}aria-pressed="false"{% endif %}
+                            aria-label="Mark {{ recommendation.title }} as {{ feedback_labels[action] }}">
+                      {{ feedback_labels[action] }}
+                    </button>
+                  </form>
+                {% endfor %}
+                {% if recommendation.feedback_action %}
+                  <form method="post" action="/recommendations/feedback/{{ recommendation.candidate_id }}/remove">
+                    <button type="submit" class="remove" aria-label="Remove feedback for {{ recommendation.title }}">Remove feedback</button>
+                  </form>
+                {% endif %}
+              </div>
+            </section>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>

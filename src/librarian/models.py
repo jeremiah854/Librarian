@@ -16,6 +16,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -275,6 +276,7 @@ class CandidateSource(Base):
     source_rank: Mapped[int] = mapped_column(Integer)
     source_score: Mapped[float] = mapped_column(Float)
     candidate: Mapped[Candidate] = relationship(back_populates="sources")
+    seed_library_item: Mapped[LibraryItem] = relationship()
 
 
 class Embedding(Base):
@@ -371,6 +373,11 @@ class Recommendation(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    sources: Mapped[list[RecommendationSource]] = relationship(
+        back_populates="recommendation",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
 
 class RecommendationEvidence(Base):
@@ -392,8 +399,41 @@ class RecommendationEvidence(Base):
     library_item: Mapped[LibraryItem] = relationship()
 
 
+class RecommendationSource(Base):
+    __tablename__ = "recommendation_sources"
+    __table_args__ = (
+        UniqueConstraint(
+            "recommendation_id",
+            "seed_library_item_id",
+            "source_type",
+            name="uq_recommendation_seed_source",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    recommendation_id: Mapped[int] = mapped_column(
+        ForeignKey("recommendations.id", ondelete="CASCADE"), index=True
+    )
+    seed_library_item_id: Mapped[int] = mapped_column(
+        ForeignKey("library_items.id", ondelete="CASCADE"), index=True
+    )
+    source_type: Mapped[str] = mapped_column(String(32), index=True)
+    source_rank: Mapped[int] = mapped_column(Integer)
+    source_score: Mapped[float] = mapped_column(Float)
+    recommendation: Mapped[Recommendation] = relationship(back_populates="sources")
+    seed_library_item: Mapped[LibraryItem] = relationship()
+
+
 class UserFeedback(Base):
     __tablename__ = "user_feedback"
+    __table_args__ = (
+        Index(
+            "uq_user_feedback_active_candidate",
+            "candidate_id",
+            unique=True,
+            sqlite_where=text("candidate_id IS NOT NULL AND active = 1"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     candidate_id: Mapped[int | None] = mapped_column(
@@ -405,7 +445,11 @@ class UserFeedback(Base):
     action: Mapped[str] = mapped_column(String(40), index=True)
     rating: Mapped[float | None] = mapped_column(Float)
     reason: Mapped[str] = mapped_column(Text, default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
 
 class SyncRun(Base):
@@ -438,6 +482,7 @@ MODEL_TYPES: tuple[type[Any], ...] = (
     RecommendationRun,
     Recommendation,
     RecommendationEvidence,
+    RecommendationSource,
     UserFeedback,
     SyncRun,
 )

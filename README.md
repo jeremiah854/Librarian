@@ -64,6 +64,15 @@ Plex API
 The database and reports are deliberately separate. Deleting `/output` does not
 delete the catalog, model feedback, provider cache, or recommendation history.
 
+## Web security boundary
+
+The web application does not provide user accounts or built-in authentication.
+Deploy it only on a trusted private network or behind an authenticated reverse
+proxy, and do not expose its port directly to the public Internet. Feedback
+mutations reject browser requests whose `Origin` does not match the request host;
+non-browser API clients that omit `Origin` remain supported. Configure the proxy
+to preserve the original `Host` header so this same-origin check remains valid.
+
 ## ARR/Argus deployment
 
 The repository is intended to live beside the existing ARR/Argus Compose file:

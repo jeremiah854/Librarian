@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from .db import session_scope, upgrade_database
@@ -22,6 +22,7 @@ from .models import (
     Recommendation,
     RecommendationEvidence,
     RecommendationRun,
+    RecommendationSource,
     UserFeedback,
 )
 from .providers.ollama import OllamaClient, OllamaError
@@ -259,6 +260,7 @@ def run_recommendations(
                 for value in session.scalars(
                     select(UserFeedback.candidate_id).where(
                         UserFeedback.candidate_id.is_not(None),
+                        UserFeedback.active.is_(True),
                         UserFeedback.action.in_(
                             ["not_interested", "hide", "already_own", "disliked"]
                         ),
@@ -494,6 +496,16 @@ def run_recommendations(
                             reason=_evidence_reason(candidate, item, similarity),
                         )
                     )
+                for source in candidate.sources:
+                    session.add(
+                        RecommendationSource(
+                            recommendation_id=recommendation.id,
+                            seed_library_item_id=source.seed_library_item_id,
+                            source_type=source.source_type,
+                            source_rank=source.source_rank,
+                            source_score=source.source_score,
+                        )
+                    )
                 evidence_titles = [
                     f"{item.title} ({item.year})" if item.year else item.title
                     for item, _ in entry["evidence"]
@@ -534,44 +546,18 @@ def run_recommendations(
 def latest_recommendations(
     settings: Settings | None = None, limit: int = 25
 ) -> list[dict[str, Any]]:
-    settings = settings or Settings.from_env()
-    with session_scope(settings) as session:
-        latest_run_id = session.scalar(select(func.max(RecommendationRun.id)))
-        if latest_run_id is None:
-            return []
-        rows = session.scalars(
-            select(Recommendation)
-            .options(
-                selectinload(Recommendation.candidate),
-                selectinload(Recommendation.evidence).selectinload(
-                    RecommendationEvidence.library_item
-                ),
-            )
-            .where(Recommendation.run_id == latest_run_id)
-            .order_by(Recommendation.rank)
-            .limit(limit)
-        ).all()
-        return [
-            {
-                "rank": row.rank,
-                "score": row.final_score,
-                "confidence": row.confidence,
-                "title": row.candidate.title,
-                "year": row.candidate.year,
-                "tmdb_id": row.candidate.tmdb_id,
-                "explanation": row.explanation,
-                "because_you_own": [
-                    {
-                        "title": evidence.library_item.title,
-                        "year": evidence.library_item.year,
-                        "similarity": evidence.similarity,
-                        "reason": evidence.reason,
-                    }
-                    for evidence in row.evidence
-                ],
-            }
-            for row in rows
-        ]
+    # Retain the public API shape while using the completed-run review query as authority.
+    from .recommendation_review import recommendation_review
+
+    review = recommendation_review(settings, limit=limit)
+    return [
+        {
+            **row,
+            "score": row["final_score"],
+            "because_you_own": row["evidence"],
+        }
+        for row in review["recommendations"]
+    ]
 
 
 def stats_to_json(stats: RecommendationStats) -> str:

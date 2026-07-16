@@ -5,17 +5,25 @@ import logging
 import os
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, status
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 
 from . import __version__
-from .db import database_summary, session_scope, upgrade_database
+from .db import database_summary, upgrade_database
 from .jobs import JobManager
-from .models import Candidate, UserFeedback
+from .recommendation_review import (
+    FEEDBACK_ACTIONS,
+    FILTER_ACTIONS,
+    recommendation_review,
+    remove_feedback,
+    set_feedback,
+)
 from .recommendations import latest_recommendations
 from .runner import (
     analyze_library,
@@ -33,6 +41,13 @@ from .settings import Settings
 
 LOG = logging.getLogger(__name__)
 app = FastAPI(title="Plex Librarian", version=__version__)
+PACKAGE_DIRECTORY = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=PACKAGE_DIRECTORY / "templates")
+app.mount(
+    "/static",
+    StaticFiles(directory=PACKAGE_DIRECTORY / "static"),
+    name="static",
+)
 jobs = JobManager(
     {
         "export": export_library,
@@ -64,6 +79,16 @@ class FeedbackRequest(BaseModel):
     ]
     rating: float | None = Field(default=None, ge=0, le=10)
     reason: str = Field(default="", max_length=2000)
+
+
+def _require_same_origin(request: Request) -> None:
+    """Reject browser cross-origin writes while allowing non-browser API clients."""
+    origin = request.headers.get("origin")
+    if origin is None:
+        return
+    origin_parts = urlsplit(origin)
+    if origin_parts.scheme not in {"http", "https"} or origin_parts.netloc != request.url.netloc:
+        raise HTTPException(status_code=403, detail="Cross-origin request rejected")
 
 
 def _read_json(path: Path) -> Any | None:
@@ -113,26 +138,107 @@ def api_recommendations(limit: int = 25) -> dict[str, object]:
     return {"recommendations": latest_recommendations(limit=limit)}
 
 
-@app.post("/api/feedback", status_code=status.HTTP_201_CREATED)
-def api_feedback(request: FeedbackRequest) -> dict[str, object]:
-    settings = Settings.from_env()
-    with session_scope(settings) as session:
-        candidate = session.scalar(select(Candidate).where(Candidate.id == request.candidate_id))
-        if candidate is None:
-            raise HTTPException(status_code=404, detail="Candidate not found")
-        feedback = UserFeedback(
-            candidate_id=candidate.id,
-            action=request.action,
-            rating=request.rating,
-            reason=request.reason,
+@app.post("/api/feedback")
+async def api_feedback(payload: FeedbackRequest, request: Request) -> JSONResponse:
+    # Store one active action per candidate and report whether it was newly created.
+    try:
+        _require_same_origin(request)
+        change = set_feedback(
+            payload.candidate_id,
+            payload.action,
+            rating=payload.rating,
+            reason=payload.reason,
         )
-        session.add(feedback)
-        session.flush()
-        return {
-            "id": feedback.id,
-            "candidate_id": candidate.id,
-            "action": feedback.action,
-        }
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    response_status = status.HTTP_201_CREATED if change.created else status.HTTP_200_OK
+    return JSONResponse(
+        {
+            "id": change.feedback_id,
+            "candidate_id": change.candidate_id,
+            "action": change.action,
+            "created": change.created,
+            "replaced": change.replaced,
+        },
+        status_code=response_status,
+    )
+
+
+@app.delete("/api/feedback/{candidate_id}")
+async def api_remove_feedback(candidate_id: int, request: Request) -> dict[str, object]:
+    # Remove the current state idempotently while preserving inactive feedback history.
+    try:
+        _require_same_origin(request)
+        change = remove_feedback(candidate_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {
+        "id": change.feedback_id,
+        "candidate_id": change.candidate_id,
+        "action": None,
+        "removed": change.removed,
+    }
+
+
+@app.get("/recommendations", response_class=HTMLResponse)
+async def recommendations_page(
+    request: Request,
+    filter: Literal["all", "unreviewed", "wanted", "liked", "hidden"] = "all",
+) -> HTMLResponse:
+    # Render the recommendation review solely from persisted SQLite records.
+    review = recommendation_review(review_filter=filter)
+    return templates.TemplateResponse(
+        request=request,
+        name="recommendations.html",
+        context={
+            "review": review,
+            "current_filter": filter,
+            "filters": FILTER_ACTIONS,
+            "filter_labels": {
+                "all": "All recommendations",
+                "unreviewed": "Unreviewed",
+                "wanted": "Wanted",
+                "liked": "Liked or loved",
+                "hidden": "Hidden or rejected",
+            },
+            "feedback_actions": FEEDBACK_ACTIONS,
+            "feedback_labels": {
+                action: action.replace("_", " ").title() for action in FEEDBACK_ACTIONS
+            },
+        },
+    )
+
+
+@app.post("/recommendations/feedback/{candidate_id}/action/{action}")
+async def recommendations_feedback(
+    candidate_id: int, action: str, request: Request
+) -> RedirectResponse:
+    # Support feedback submission with ordinary HTML forms and no JavaScript requirement.
+    if action not in FEEDBACK_ACTIONS:
+        raise HTTPException(status_code=422, detail="Unsupported feedback action")
+    try:
+        _require_same_origin(request)
+        set_feedback(candidate_id, action)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(
+        url=f"/recommendations#candidate-{candidate_id}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@app.post("/recommendations/feedback/{candidate_id}/remove")
+async def recommendations_remove_feedback(candidate_id: int, request: Request) -> RedirectResponse:
+    # Support feedback removal through a progressively enhanced HTML form.
+    try:
+        _require_same_origin(request)
+        remove_feedback(candidate_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(
+        url=f"/recommendations#candidate-{candidate_id}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 
 @app.post("/api/jobs/{operation}", status_code=status.HTTP_202_ACCEPTED)
@@ -189,6 +295,7 @@ iframe{width:100%;height:72vh;border:1px solid #303641;border-radius:10px;backgr
 <button onclick="runJob('candidates')">Candidates</button><button onclick="runJob('embed')">Embeddings</button>
 <button onclick="runJob('recommend')">Recommendations</button>
 <a class="button" href="/recommendations-report" target="_blank">Open Dynamic Report</a>
+<a class="button" href="/recommendations">Review Recommendations</a>
 <a class="button" href="/report" target="_blank">Open Legacy Report</a></div>
 <div class="status" id="status">Loading status…</div><div class="metrics" id="metrics"></div>
 <iframe id="report" src="/recommendations-report"></iframe></main>

@@ -32,12 +32,10 @@ def test_successful_backup_contains_data_and_metadata(configured_settings) -> No
     assert metadata_path.is_file()
     with sqlite3.connect(backup_path) as connection:
         assert connection.execute("SELECT name FROM genres").fetchone() == ("Drama",)
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "0002",
-        )
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("0003",)
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     assert metadata["created_at"].endswith("Z")
-    assert metadata["schema_revision"] == "0002"
+    assert metadata["schema_revision"] == "0003"
     assert metadata["source_database"] == str(source)
 
 
@@ -88,11 +86,9 @@ def test_migration_backs_up_previous_revision(configured_settings) -> None:
 
     assert result is not None
     assert result.schema_revision == "0001"
-    assert current_revision(configured_settings) == "0002"
+    assert current_revision(configured_settings) == "0003"
     with sqlite3.connect(result.backup_path) as connection:
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == (
-            "0001",
-        )
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("0001",)
     assert configured_settings.database_path is not None
 
 
@@ -130,5 +126,5 @@ def test_new_database_upgrade_does_not_create_empty_backup(configured_settings) 
     assert not configured_settings.database_path.exists()
 
     assert upgrade_database(configured_settings) is None
-    assert current_revision(configured_settings) == "0002"
+    assert current_revision(configured_settings) == "0003"
     assert not configured_settings.backup_dir.exists()

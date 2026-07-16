@@ -12,6 +12,7 @@ from librarian.models import (
     Genre,
     LibraryItem,
     Recommendation,
+    RecommendationSource,
 )
 from librarian.recommendations import latest_recommendations, run_recommendations
 
@@ -113,6 +114,10 @@ def test_embeddings_and_llm_recommendations_are_persisted(configured_settings) -
     assert latest[0]["because_you_own"][0]["title"] == "Owned One"
     with session_scope(configured_settings) as session:
         assert session.scalar(select(func.count()).select_from(Recommendation)) == 1
+        source = session.scalar(select(RecommendationSource))
+        assert source is not None
+        assert source.seed_library_item_id == owned_one.id
+        assert source.source_type == "tmdb_recommendation"
 
 
 def test_vector_round_trip() -> None:
