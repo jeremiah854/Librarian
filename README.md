@@ -128,6 +128,13 @@ EMBEDDING_BATCH_SIZE=16
 
 Do not commit `.env`; it contains Plex and TMDb credentials.
 
+In ARR-overlay mode, the Librarian `.env` file is passed into the container,
+but Compose interpolation variables such as `PUID`, `PGID`, `TZ`,
+`LIBRARIAN_PORT`, and `OLLAMA_MODELS_DIR` come from the ARR stack's top-level
+`.env` file or the invoking shell. Their defaults are suitable when the host
+account is UID/GID 1000 and port 8787 is available. Confirm ownership with
+`id -u` and `id -g` before deployment.
+
 ## Models
 
 The validated P2000 configuration uses:

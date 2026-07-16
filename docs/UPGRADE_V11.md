@@ -22,6 +22,16 @@ Copy the new variables from `.env.example` into the existing ignored `.env`.
 The required addition for the intelligence pipeline is `TMDB_ACCESS_TOKEN`.
 The validated local model values are already documented in the example.
 
+When using `tools/arr-compose`, application settings and credentials belong in
+`librarian/.env`. Compose interpolation values (`PUID`, `PGID`, `TZ`,
+`LIBRARIAN_PORT`, and `OLLAMA_MODELS_DIR`) belong in the ARR stack's top-level
+`.env` file or must be exported in the shell. Verify the IDs with:
+
+```bash
+id -u
+id -g
+```
+
 ## Rebuild
 
 ```bash
